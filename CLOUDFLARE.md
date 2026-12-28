@@ -1,0 +1,66 @@
+# Cara terbitkan R4335.my di Cloudflare
+
+**Cadangan untuk projek ini ialah Workers Static Assets.** Cloudflare mengesyorkan [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) untuk projek baharu yang disambung ke Git. Fail [wrangler.jsonc](wrangler.jsonc) sudah menetapkan nama `r4335` dan folder `dist`.
+
+Pilih **A** atau **B**, uji alamat sementara, kemudian sambungkan domain dalam bahagian **C**. Jika mahu mencuba kedua-duanya, gunakan alamat sementara masing-masing. Sambungkan `r4335.my` kepada satu projek sahaja.
+
+| Tetapan | A · Workers | B · Pages |
+| --- | --- | --- |
+| GitHub | `hairigm8k-maker/r4335` | `hairigm8k-maker/r4335` |
+| Production branch | `main` | `main` |
+| Nama projek | `r4335` | `r4335` jika tersedia |
+| Root directory | Biarkan lalai | Biarkan lalai |
+| Build command | `npm run build` | `npm run build` |
+| Deploy command | `npx wrangler deploy` | Tiada |
+| Build output directory | Sudah ditetapkan dalam Wrangler | `dist` |
+
+Projek ini tidak memerlukan pemboleh ubah rahsia. Fail `.node-version` memilih Node.js 24. Gunakan akaun Cloudflare yang sama untuk projek dan domain.
+
+## A. Cloudflare Workers
+
+1. Log masuk ke [Cloudflare](https://dash.cloudflare.com/). Buka **Workers & Pages** → **Create application** → **GitHub**.
+2. Jika diminta, benarkan Cloudflare mengakses repo `hairigm8k-maker/r4335`. Pilih repo itu.
+3. Isi tetapan lajur **A**. Nama Worker mesti sepadan dengan `r4335` dalam Wrangler. Jika diminta memilih subdomain `workers.dev` untuk akaun, ikut arahan dalam papan pemuka.
+4. Klik **Save and Deploy**. Setelah berjaya, buka pautan `workers.dev` yang diberikan. Semak logo, empat jenama dan pautan **Pause motion**.
+5. Teruskan ke **C**. Rujuk [tetapan binaan Workers](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) jika proses binaan gagal.
+
+## B. Cloudflare Pages
+
+1. Buka **Workers & Pages** → **Create application**. Cari pautan **Get started** atau **Continue to Pages** di bahagian bawah.
+2. Pilih **Import an existing Git repository** → **GitHub**. Benarkan akses kepada `hairigm8k-maker/r4335`, pilih repo itu dan klik **Begin setup**.
+3. Pilih **None** untuk **Framework preset** dan gunakan tetapan lajur **B**. Folder yang diterbitkan ialah `dist`.
+4. Klik **Save and Deploy**. Buka pautan `pages.dev` yang diberikan dan periksa halaman.
+
+Gunakan [integrasi Git Pages](https://developers.cloudflare.com/pages/get-started/git-integration/) untuk penerbitan automatik. Projek yang dimulakan dengan [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) memerlukan projek baharu untuk beralih ke integrasi Git.
+
+## C. Sambungkan domain r4335.my
+
+### 1. Aktifkan domain dalam Cloudflare
+
+Jika `r4335.my` sudah berstatus **Active** dalam akaun Cloudflare yang sama, teruskan ke langkah 2.
+
+1. Dalam [papan pemuka Cloudflare](https://dash.cloudflare.com/), pergi ke **Domains** → **Onboard a domain**. Masukkan `r4335.my`, pilih imbasan DNS dan pelan yang sesuai.
+2. Bandingkan rekod DNS yang ditemui dengan rekod di tempat asal. Pastikan rekod e-mel seperti **MX** dan **TXT** serta subdomain yang digunakan kekal lengkap.
+3. Salin **dua nameserver** yang Cloudflare berikan untuk domain ini. Jika DNSSEC aktif di penyedia lama, matikan di pendaftar dahulu mengikut [panduan pertukaran nameserver Cloudflare](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/).
+4. Log masuk ke laman tempat anda membeli domain. Cari **Nameservers** atau **Change nameservers**, gantikan nameserver lama dengan dua nilai tadi dan simpan. Gunakan ruang nameserver di pendaftar domain.
+5. Semak status di Cloudflare sehingga **Active**. Jika anda mematikan DNSSEC tadi, aktifkan semula melalui Cloudflare dan ikut arahan untuk rekod DS di pendaftar.
+
+### 2. Tambah domain pada projek pilihan
+
+| Projek | Langkah dalam Workers & Pages |
+| --- | --- |
+| [Workers](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) | Pilih Worker **r4335** → **Settings** → **Domains & Routes** → **Add** → **Custom Domain**. Masukkan `r4335.my` dan klik **Add Custom Domain**. |
+| [Pages](https://developers.cloudflare.com/pages/configuration/custom-domains/) | Pilih projek Pages → **Custom domains** → **Set up a custom domain**. Masukkan `r4335.my`, tekan **Continue** dan sahkan rekod DNS yang dicadangkan. |
+
+Cloudflare akan mengurus rekod untuk domain yang disambungkan melalui papan pemuka. Jika ada konflik dengan rekod laman parkir, semak dahulu kegunaan rekod itu. Kekalkan rekod perkhidmatan lain. Ulang proses untuk `www.r4335.my` jika anda mahukan kedua-dua alamat.
+
+### 3. Uji dan kemas kini
+
+- Setelah domain dan sijil aktif, buka [https://r4335.my](https://r4335.my) di telefon dan komputer.
+- Jika alamat sementara berfungsi tetapi domain gagal, semak status **Active**, nameserver di pendaftar dan domain pada projek. Di PowerShell, gunakan `Resolve-DnsName r4335.my -Type NS` untuk membandingkan hasil dengan dua nameserver yang ditetapkan.
+- Jika DNS terus memulangkan `SERVFAIL`, semak delegasi nameserver dan rekod DS lama bersama pendaftar domain.
+- Selepas sambungan Git aktif, setiap push ke `main` akan mencetuskan binaan baharu. Semak **Deployments** untuk melihat hasilnya.
+
+## Ujian lokal tanpa menerbitkan laman
+
+Selepas `npm ci`, jalankan `npm run check:worker` untuk membina laman dan menyemak konfigurasi Workers secara simulasi. Untuk melihat hasil di pelayar, pilih `npx wrangler dev --local` bagi Workers atau `npx wrangler pages dev dist` bagi Pages. Tekan **Ctrl+C** untuk berhenti.

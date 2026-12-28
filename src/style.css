@@ -1,0 +1,227 @@
+:root {
+  --blue: #1868db;
+  --text: #172b4d;
+  --secondary: #44546f;
+  font: 400 14px/20px 'Atlassian Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text);
+  background: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+body, h1, p { margin: 0; }
+[hidden] { display: none !important; }
+
+.page {
+  --gutter: 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto auto;
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.sky {
+  position: absolute;
+  grid-area: 1 / 1 / 3 / 2;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 48%, #fff 12%, #f4f9ff 55%, #e5f1ff 100%);
+}
+
+.clouds, .details {
+  position: absolute;
+  width: 100%;
+  bottom: 0;
+}
+.details { height: 100%; }
+.clouds { height: min(43%, 30vw); }
+
+.flight { position: absolute; }
+.flight svg { display: block; width: 100%; overflow: visible; }
+.flight path {
+  stroke: #669df1;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 6 9;
+}
+.flight img { position: absolute; top: 0; }
+.west { width: min(25%, 40svh); left: 0; top: 43%; }
+.west img { width: 26%; left: 75%; rotate: 4deg; }
+.east { width: min(28%, 44svh); right: 0; top: 26%; }
+.east img { width: 36%; left: 12%; rotate: -8deg; }
+
+header, .domain, a, footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header, footer { justify-content: space-between; }
+header { margin: 24px var(--gutter) 0; }
+footer { margin: 0 var(--gutter) 16px; }
+.domain {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -.5px;
+}
+.domain svg { color: var(--blue); transform: rotate(-22deg); }
+
+a {
+  color: var(--blue);
+  text-decoration: none;
+  min-height: 40px;
+  font-weight: 500;
+}
+a:hover { color: #0055cc; text-decoration: underline; }
+a:active { color: #09326c; }
+a:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+.repo span {
+  width: 20px;
+  height: 20px;
+  background: var(--text);
+  mask: url('/brands/github.svg') center / contain no-repeat;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 0 64px;
+  text-align: center;
+}
+.signature {
+  width: min(51vw, 73svh, 800px);
+  height: auto;
+}
+h1 {
+  margin-top: 8px;
+  font-size: 29px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -.6px;
+}
+.dots {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 4px;
+}
+.dots i {
+  border-radius: 50%;
+  background: var(--blue);
+  width: 5px;
+  height: 5px;
+}
+p { margin-top: 16px; color: var(--secondary); }
+
+.marquee {
+  width: min(94vw, 43em);
+  margin: 8px auto 48px;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  font-size: clamp(14px, 1.2vw, 20px);
+}
+.track, .brands, .github {
+  display: flex;
+  width: max-content;
+  align-items: center;
+}
+.marquee, .track, .brands { height: 3em; }
+.brands { width: 43em; justify-content: space-around; }
+.brands img { opacity: .7; }
+.apple { width: 2.1em; }
+.samsung { width: 6.95em; }
+.vivo { width: 4.45em; }
+.github { gap: .44em; }
+.github img:first-child { width: 1.93em; }
+.github img:last-child { width: 4.82em; }
+.spark {
+  width: .55em;
+  height: .55em;
+  background: #669df1;
+  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+}
+
+footer, small { font-size: 12px; line-height: 16px; color: var(--secondary); }
+:root:not([data-motion="on"]) .pause, [data-motion="on"] .play { display: none; }
+
+/* Keep all four marks readable with JavaScript disabled or reduced motion. */
+.track:has(.brands:only-child) { width: 100%; }
+.brands:only-child { width: 100%; justify-content: space-evenly; font-size: min(1em, 3vw); }
+.brands:only-child .spark:last-child { display: none; }
+
+.track:has(.brands + .brands) { animation: scroll 36s -34.4s linear infinite; }
+.flight img { animation: float 5s ease-in-out infinite alternate; }
+.west img { animation-delay: -3s; }
+.dots i { animation: pulse 1.8s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: .18s; }
+.dots i:nth-child(3) { animation-delay: .36s; }
+:root:not([data-motion="on"]) .page * { animation-play-state: paused; }
+@keyframes scroll { to { transform: translateX(-33.333333%); } }
+@keyframes float { to { transform: translate(3%, -7%) rotate(4deg); } }
+@keyframes pulse { 0%, 65%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
+
+@media (max-width: 960px) {
+  .page { --gutter: 32px; }
+  .signature { width: min(62vw, 72svh); }
+  .west { width: 22%; top: 48%; }
+  .east { width: 26%; top: 24%; }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .signature { width: min(80vw, 68svh, 800px); }
+  .west { top: 65%; width: 25%; }
+  .east { top: 13%; width: 28%; }
+  .clouds { height: 28%; }
+}
+
+@media (max-width: 600px) {
+  .page { --gutter: 24px; }
+  header { margin-top: 16px; }
+  footer { margin-bottom: 8px; }
+  .domain { font-size: 16px; }
+  .domain svg { width: 20px; }
+  .repo span { width: 16px; }
+  .signature { width: min(99vw, 65svh); }
+  main { padding: 16px 0 72px; }
+  h1 { margin-top: 24px; font-size: 24px; line-height: 28px; }
+  .dots i { width: 4px; height: 4px; }
+  .clouds { height: 23%; }
+  .east { top: 15%; width: min(41%, 20svh); }
+  .west { top: 76%; width: min(34%, 16svh); }
+  .marquee { font-size: min(2.7vw, 14px); width: min(94vw, 34em); }
+  .brands { width: 34em; }
+}
+
+@media (max-height: 640px) {
+  header { margin-top: 8px; }
+  footer { margin-bottom: 8px; }
+  main { padding: 0 0 16px; }
+  .signature { width: min(88vw, 56svh); }
+  h1 { margin: 0; font-size: 24px; line-height: 28px; }
+  p { margin-top: 8px; }
+  .marquee { margin-bottom: 16px; font-size: min(2.7vw, 12px); }
+}
+
+@media (max-height: 640px) and (orientation: landscape) {
+  .east { width: min(25%, 44svh); top: 25%; }
+  .west { width: min(23%, 40svh); top: 45%; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .east { top: 14%; width: min(32%, 18svh); }
+  .west { top: 78%; width: min(26%, 14svh); }
+}
+@media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 1/1) {
+  .east { top: 15%; width: 21%; }
+  .west { top: 67%; width: 21%; }
+}
+@media (max-height: 380px) {
+  .signature { width: 45svh; }
+  .marquee { margin-block: 0 8px; }
+  .clouds { height: 32%; }
+}
