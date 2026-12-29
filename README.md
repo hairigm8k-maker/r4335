@@ -6,6 +6,14 @@ Halaman “Coming soon” dalam bahasa Inggeris, dibina dengan TypeScript dan Vi
 
 ![Pratonton desktop R4335.my](docs/desktop.png)
 
+## Model 3D
+
+Seret model **Interlock** ke kiri atau kanan untuk memutarkannya. Anda juga boleh tekan **Tab** sehingga model mendapat fokus, kemudian gunakan kekunci anak panah kiri atau kanan. **Pause motion** menjeda putaran automatik, marquee dan titik animasi.
+
+Three.js memainkan animasi 25 saat dalam [R4335-Animated.glb](assets/R4335-Animated.glb) dengan pemetaan tona ACES Filmic. Pantulan menggunakan [Footprint Court 2K](https://github.com/donmccurdy/three-gltf-viewer/blob/main/src/environments.js) oleh Christian Bloch, HDR Labs ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)). Fail EXR disimpan tanpa perubahan. [Kredit aset](public/credits.txt).
+
+Semasa model dimuatkan, halaman memaparkan [render statik](public/interlock.webp) daripada sudut kamera yang sama. Imej ini kekal jika WebGL 2 tidak tersedia atau fail 3D gagal dimuatkan.
+
 ## Jalankan di komputer
 
 Gunakan Node.js 24 dan npm dari direktori utama projek.
@@ -23,8 +31,10 @@ Buka alamat tempatan yang dipaparkan dalam terminal. Gunakan `npm run build` unt
 | --- | --- |
 | [index.html](index.html) | Teks, pautan GitHub, logo dan susunan jenama |
 | [src/main.ts](src/main.ts) | Kawalan animasi, pengulangan marquee dan tahun Malaysia |
+| [src/hero.ts](src/hero.ts) | Kamera, pencahayaan, animasi dan interaksi 3D |
+| [assets/](assets/) | Model GLB dan persekitaran EXR yang dibundel oleh Vite |
 | [src/style.css](src/style.css) | Reka letak responsif, warna dan gerakan |
-| [public/](public/) | Logo, ilustrasi, ikon tab dan fail SVG |
+| [public/](public/) | Logo, render statik, ikon tab dan fail SVG |
 | [wrangler.jsonc](wrangler.jsonc) | Tetapan Cloudflare Workers untuk fail statik dalam `dist` |
 
 ## Sumber logo

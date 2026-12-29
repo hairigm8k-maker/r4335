@@ -1,0 +1,12 @@
+R4335.my
+
+Interlock — R4335 / Chrome Study 01
+Model and 25-second animation provided by R4335.my.
+
+Footprint Court — Christian Bloch, HDR Labs
+https://www.hdrlabs.com/sibl/archive/
+CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/
+2K EXR from https://storage.googleapis.com/donmccurdy-static/footprint_court_2k.exr
+The EXR is redistributed unchanged and used for reflections in the 3D scene and its still preview.
+
+Brand marks from https://thesvg.org/

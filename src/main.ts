@@ -3,6 +3,7 @@ const motion = document.querySelector<HTMLAnchorElement>('#motion')!
 const motionLabel = motion.querySelector('span')!
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const year = document.querySelector<HTMLElement>('#year')!
+let setPlaying: ((playing: boolean) => void) | undefined
 
 year.textContent = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
@@ -21,6 +22,7 @@ function updateMotion() {
   }
 
   document.documentElement.dataset.motion = running ? 'on' : 'off'
+  setPlaying?.(running)
   motionLabel.textContent = running ? 'Pause motion' : 'Resume motion'
   url.searchParams.set('motion', running ? 'off' : 'on')
   motion.href = url.href
@@ -37,3 +39,14 @@ motion.addEventListener('click', (event) => {
 reducedMotion.addEventListener('change', updateMotion)
 window.addEventListener('popstate', updateMotion)
 updateMotion()
+
+const canvas = document.querySelector<HTMLCanvasElement>('.sculpture canvas')!
+if (canvas.getContext('webgl2', { alpha: true, antialias: true })) {
+  import('./hero')
+    .then(({ createHero }) => createHero(canvas))
+    .then((play) => {
+      setPlaying = play
+      play(document.documentElement.dataset.motion === 'on')
+    })
+    .catch((error) => console.warn('Using the still image of Interlock.', error))
+}
