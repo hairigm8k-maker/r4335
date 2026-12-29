@@ -44,7 +44,17 @@ header, a, footer {
   gap: 8px;
 }
 header { margin: 24px var(--gutter) 0; justify-content: space-between; }
-footer { margin: 0 var(--gutter) 16px; min-height: 40px; }
+footer { margin: 0 var(--gutter) 16px; justify-content: space-between; }
+footer address {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 24px;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 20px;
+}
+footer a { white-space: nowrap; }
 .header-signature {
   width: 136px;
   height: auto;
@@ -197,10 +207,18 @@ footer, small { font-size: 12px; line-height: 16px; color: var(--secondary); }
 @media (max-width: 600px) {
   header { margin-top: 16px; }
   footer { margin-bottom: 8px; }
+  footer address { column-gap: 16px; font-size: 12px; }
   .header-signature { width: 112px; }
   .repo span { width: 16px; }
   .marquee { font-size: min(2.7vw, 14px); width: min(94vw, 34em); }
   .brands { width: 34em; }
+}
+
+@media (max-width: 520px) {
+  footer { flex-direction: column-reverse; gap: 0; }
+}
+@media (max-width: 359px) {
+  footer svg { display: none; }
 }
 
 @media (max-height: 700px), (max-aspect-ratio: 1/1) and (max-height: 832px) {
