@@ -42,7 +42,7 @@ Gantikan nama fail dan mesej commit mengikut perubahan anda. Cloudflare Workers 
 
 | Fail | Kandungan |
 | --- | --- |
-| [index.html](index.html) | Teks, pautan GitHub, logo dan susunan jenama |
+| [index.html](index.html) | Teks, pautan e-mel, logo dan susunan jenama |
 | [src/main.ts](src/main.ts) | Kawalan animasi, pengulangan marquee dan tahun Malaysia |
 | [src/hero.ts](src/hero.ts) | Kamera, pencahayaan, animasi dan interaksi 3D |
 | [assets/](assets/) | Model GLB dan persekitaran EXR yang dibundel oleh Vite |

@@ -70,12 +70,6 @@ a {
 a:hover { color: #0055cc; text-decoration: underline; }
 a:active { color: #09326c; }
 a:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
-.repo span {
-  width: 20px;
-  height: 20px;
-  background: var(--text);
-  mask: url('/brands/github.svg') center / contain no-repeat;
-}
 
 main {
   display: grid;
@@ -209,7 +203,6 @@ footer, small { font-size: 12px; line-height: 16px; color: var(--secondary); }
   footer { margin-bottom: 8px; }
   footer address { column-gap: 16px; font-size: 12px; }
   .header-signature { width: 112px; }
-  .repo span { width: 16px; }
   .marquee { font-size: min(2.7vw, 14px); width: min(94vw, 34em); }
   .brands { width: 34em; }
 }
