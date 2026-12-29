@@ -21,7 +21,7 @@ Projek ini tidak memerlukan pemboleh ubah rahsia. Fail `.node-version` memilih N
 1. Log masuk ke [Cloudflare](https://dash.cloudflare.com/). Buka **Workers & Pages** → **Create application** → **GitHub**.
 2. Jika diminta, benarkan Cloudflare mengakses repo `hairigm8k-maker/r4335`. Pilih repo itu.
 3. Isi tetapan lajur **A**. Nama Worker mesti sepadan dengan `r4335` dalam Wrangler. Jika diminta memilih subdomain `workers.dev` untuk akaun, ikut arahan dalam papan pemuka.
-4. Klik **Save and Deploy**. Setelah berjaya, buka pautan `workers.dev` yang diberikan. Semak logo, empat jenama dan pautan **Pause motion**.
+4. Klik **Save and Deploy**. Setelah berjaya, buka pautan `workers.dev` yang diberikan. Semak logo tandatangan, model 3D dan empat jenama.
 5. Teruskan ke **C**. Rujuk [tetapan binaan Workers](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) jika proses binaan gagal.
 
 ## B. Cloudflare Pages

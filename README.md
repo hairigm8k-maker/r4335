@@ -1,6 +1,6 @@
 # R4335.my
 
-Halaman “Coming soon” dalam bahasa Inggeris, dibina dengan TypeScript dan Vite mengikut [design.md](design.md). Semua imej disimpan dalam projek. Pilih **Pause motion** untuk menjeda animasi atau buka laman dengan `?motion=off`. Laman turut menghormati tetapan kurang gerakan pada peranti.
+Halaman “Coming soon” dalam bahasa Inggeris, dibina dengan TypeScript dan Vite mengikut [design.md](design.md). Semua imej disimpan dalam projek. Laman menghormati tetapan kurang gerakan pada peranti. Anda juga boleh membuka [versi tanpa animasi automatik](https://r4335.my/?motion=off).
 
 **[Panduan hosting Cloudflare Workers dan Pages](CLOUDFLARE.md)** · [Paparan telefon](docs/mobile.png)
 
@@ -8,7 +8,7 @@ Halaman “Coming soon” dalam bahasa Inggeris, dibina dengan TypeScript dan Vi
 
 ## Model 3D
 
-Seret model **Interlock** ke kiri atau kanan untuk memutarkannya. Anda juga boleh tekan **Tab** sehingga model mendapat fokus, kemudian gunakan kekunci anak panah kiri atau kanan. **Pause motion** menjeda putaran automatik, marquee dan titik animasi.
+Seret model **Interlock** ke kiri atau kanan untuk memutarkannya. Anda juga boleh tekan **Tab** sehingga model mendapat fokus, kemudian gunakan kekunci anak panah kiri atau kanan.
 
 Three.js memainkan animasi 25 saat dalam [R4335-Animated.glb](assets/R4335-Animated.glb) dengan pemetaan tona ACES Filmic. Pantulan menggunakan [Footprint Court 2K](https://github.com/donmccurdy/three-gltf-viewer/blob/main/src/environments.js) oleh Christian Bloch, HDR Labs ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)). Fail EXR disimpan tanpa perubahan. [Kredit aset](public/credits.txt).
 
@@ -24,6 +24,19 @@ npm run dev
 ```
 
 Buka alamat tempatan yang dipaparkan dalam terminal. Gunakan `npm run build` untuk menyemak TypeScript dan menghasilkan folder `dist`. Jalankan `npm run preview` untuk melihat hasil binaan.
+
+## Hantar perubahan ke GitHub
+
+Dari folder projek, jalankan `git status` untuk menyemak fail yang berubah. Contoh ini menghantar perubahan pada halaman dan gaya laman.
+
+```sh
+git add -- index.html src/style.css
+git diff --cached --stat
+git commit -m "Update the homepage"
+git push origin main
+```
+
+Gantikan nama fail dan mesej commit mengikut perubahan anda. Cloudflare Workers akan membina dan menerbitkan laman selepas push ke `main`. Semak status **Workers Builds** pada commit di [GitHub](https://github.com/hairigm8k-maker/r4335/commits/main/).
 
 ## Fail utama
 
