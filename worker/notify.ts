@@ -5,6 +5,7 @@ const MAX_BODY_BYTES = 2048
 export interface NotifyEnv {
   RESEND_API_KEY?: string
   NOTIFY_FROM?: string
+  NOTIFY_BCC?: string
   FORM_LIMIT: RateLimit
 }
 
@@ -85,6 +86,11 @@ export async function handleNotify(req: Request, env: NotifyEnv, url: URL): Prom
     return respond({ error: 'Email signup is temporarily unavailable. Please email contact@r4335.my.' }, 503)
   }
 
+  // Only the Worker config can select a recipient. Keep HQ delivery available on misconfiguration.
+  const copy = env.NOTIFY_BCC?.trim()
+  const bcc = copy && validEmail(copy) && copy.toLowerCase() !== NOTIFY_TO ? [copy] : undefined
+  if (copy && !bcc) console.warn('Ignoring invalid or duplicate NOTIFY_BCC.')
+
   try {
     const delivery = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -95,6 +101,7 @@ export async function handleNotify(req: Request, env: NotifyEnv, url: URL): Prom
       body: JSON.stringify({
         from: env.NOTIFY_FROM || DEFAULT_FROM,
         to: [NOTIFY_TO],
+        bcc,
         reply_to: email,
         subject: `New email signup: ${email}`,
         text: [

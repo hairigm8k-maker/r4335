@@ -10,16 +10,13 @@ import {
 } from '../src/forms/model.ts'
 import { auth, session, json } from './auth.ts'
 import { dispatch, saveDestinations } from './destinations.ts'
-import { handleNotify } from './notify.ts'
+import { handleNotify, type NotifyEnv } from './notify.ts'
 
-export interface Env {
+export interface Env extends NotifyEnv {
   DB: D1Database
   ASSETS: Fetcher
   GOOGLE_CLIENT_ID?: string
   FORMS_KEY: string
-  FORM_LIMIT: RateLimit
-  RESEND_API_KEY?: string
-  NOTIFY_FROM?: string
 }
 
 interface Row {

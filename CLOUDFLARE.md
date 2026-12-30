@@ -16,6 +16,8 @@ Pilih **A** atau **B**, uji alamat sementara, kemudian sambungkan domain dalam b
 
 Halaman utama menggunakan `POST /api/notify` melalui Resend untuk menghantar pendaftaran e-mel ke `hq@r4335.my`. Tetapkan rahsia `RESEND_API_KEY` menggunakan `npx wrangler secret put RESEND_API_KEY` (dan pastikan domain `r4335.my` disahkan dalam Resend, atau tetapkan `NOTIFY_FROM` jika menggunakan alamat penghantar lain). Untuk pembangunan tempatan, masukkan `RESEND_API_KEY=...` dalam `.dev.vars`. Untuk pembina borang dan integrasi, gunakan kaedah A dan ikuti [persediaan Forms](#r4335-forms). Fail `.node-version` memilih Node.js 24. Gunakan akaun Cloudflare yang sama untuk projek dan domain.
 
+Untuk menghantar salinan peribadi bagi setiap pendaftaran baharu **Notify me**, jalankan `npx wrangler secret put NOTIFY_BCC` dan masukkan satu alamat e-mel penerima apabila diminta. Resend menghantar satu mesej ke `hq@r4335.my` dengan salinan BCC ke alamat tersebut. Tetapan ini hanya meliputi pendaftaran laman utama. Jika tiada `NOTIFY_BCC`, hanya HQ menerima mesej. Simpan alamat peribadi di luar Git.
+
 ## A. Cloudflare Workers
 
 1. Log masuk ke [Cloudflare](https://dash.cloudflare.com/). Buka **Workers & Pages** → **Create application** → **GitHub**.

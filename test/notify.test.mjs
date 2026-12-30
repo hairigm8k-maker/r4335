@@ -47,10 +47,52 @@ test('Sends valid email signup to hq@r4335.my through Resend', async (t) => {
 
   const payload = JSON.parse(calls[0].init.body)
   assert.deepEqual(payload.to, ['hq@r4335.my'])
+  assert.ok(!('bcc' in payload))
   assert.equal(payload.from, 'R4335.my <noreply@r4335.my>')
   assert.equal(payload.reply_to, 'guest@example.com')
   assert.match(payload.subject, /guest@example\.com/)
   assert.match(payload.text, /Email: guest@example\.com/)
+})
+
+test('Notify me copies the configured inbox privately in a single request on both homepages', async (t) => {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    calls.push(JSON.parse(init.body))
+    return Response.json({ id: 'email_123' })
+  })
+  for (const site of [origin, 'https://www.r4335.my']) {
+    const res = await send(
+      { email: 'guest@example.com', to: 'stranger@example.org', bcc: ['stranger@example.org'] },
+      { site, env: makeEnv({ NOTIFY_BCC: '  owner@example.org  ' }) },
+    )
+    assert.deepEqual(await res.json(), { ok: true })
+  }
+  assert.equal(calls.length, 2)
+  for (const { bcc, ...payload } of calls) {
+    assert.deepEqual(bcc, ['owner@example.org'])
+    assert.deepEqual(payload.to, ['hq@r4335.my'])
+    assert.equal(payload.reply_to, 'guest@example.com')
+    assert.doesNotMatch(JSON.stringify(payload), /owner@example|stranger@example/)
+  }
+})
+
+test('Invalid or duplicate copies leave only the fixed HQ recipient', async (t) => {
+  t.mock.method(console, 'warn', () => {})
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    calls.push(JSON.parse(init.body))
+    return Response.json({ id: 'email_123' })
+  })
+  const settings = ['', 'HQ@r4335.my', 'a@example.org,b@example.org', 'a@example.org\r\nCc: b@example.org']
+  for (const NOTIFY_BCC of settings) {
+    const res = await send({ email: 'guest@example.com' }, { env: makeEnv({ NOTIFY_BCC }) })
+    assert.equal(res.status, 200)
+  }
+  assert.equal(calls.length, settings.length)
+  for (const payload of calls) {
+    assert.deepEqual(payload.to, ['hq@r4335.my'])
+    assert.ok(!('bcc' in payload))
+  }
 })
 
 test('Uses custom NOTIFY_FROM when provided', async (t) => {
