@@ -1,5 +1,20 @@
 # R4335.my
 
+## R4335 Forms
+
+Buka [pembina borang](https://r4335.my/forms) atau `http://localhost:5173/forms` ketika menjalankan `npm run dev`. Halaman utama kekal berasingan. Prototaip ini menggunakan Preact, TypeScript, Cloudflare Workers dan D1. Gunakan data ujian sahaja.
+
+1. Pilih **New form** atau sunting contoh **Event registration** dalam tab **Build**. Klik setiap medan untuk menukar label, jenis, pilihan dan status wajib. Seret untuk menyusun atau gunakan butang anak panah.
+2. Dalam **Connect**, pilih destinasi tambahan jika perlu. Untuk Google Sheets, gunakan pautan helaian sendiri dan pasang skrip persendirian yang dijana dalam editor. Untuk Telegram, masukkan token bot dan ID sembang. Webhook menerima pautan HTTPS daripada Make, Zapier, n8n Cloud, Pipedream dan Webhook.site.
+3. Klik **Publish**, pilih nama pautan dan salin alamat. Borang dalam talian berkongsi subdomain `forms.r4335.my` dan mempunyai laluan unik. Pautan pembangunan tempatan hanya untuk ujian tempatan.
+4. Semak **Responses** untuk melihat jawapan, status penghantaran, mengeksport CSV atau menutup borang. Respons disimpan sebelum penghantaran ke destinasi lain. Penghantaran yang gagal tidak dicuba semula secara automatik.
+
+**Had prototaip.** Satu draf disimpan dalam pelayar. Akses mengurus borang bergantung pada kuki pemilik dalam pelayar asal. Tiada pemulihan akaun jika kuki dibuang. Had semasa ialah 20 borang setiap pemilik, 24 medan dan 200 respons setiap borang. Memadam borang turut memadam respons dalam D1. Salinan yang telah dihantar ke pihak ketiga perlu diurus di platform berkenaan.
+
+Jalankan `npm test` untuk ujian tanpa penghantaran ke perkhidmatan luar. Rujuk [persediaan Forms](CLOUDFLARE.md#r4335-forms) untuk hos dan pangkalan data.
+
+## Halaman utama
+
 Halaman “Coming soon” dalam bahasa Inggeris, dibina dengan TypeScript dan Vite mengikut [design.md](design.md). Semua imej disimpan dalam projek. Laman menghormati tetapan kurang gerakan pada peranti. Anda juga boleh membuka [versi tanpa animasi automatik](https://r4335.my/?motion=off).
 
 **[Panduan hosting Cloudflare Workers dan Pages](CLOUDFLARE.md)** · [Paparan telefon](docs/mobile.png)

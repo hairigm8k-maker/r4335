@@ -14,7 +14,7 @@ Pilih **A** atau **B**, uji alamat sementara, kemudian sambungkan domain dalam b
 | Deploy command | `npx wrangler deploy` | Tiada |
 | Build output directory | Sudah ditetapkan dalam Wrangler | `dist` |
 
-Projek ini tidak memerlukan pemboleh ubah rahsia. Fail `.node-version` memilih Node.js 24. Gunakan akaun Cloudflare yang sama untuk projek dan domain.
+Halaman utama tidak memerlukan pemboleh ubah rahsia. Untuk pembina borang dan integrasi, gunakan kaedah A dan ikuti [persediaan Forms](#r4335-forms). Fail `.node-version` memilih Node.js 24. Gunakan akaun Cloudflare yang sama untuk projek dan domain.
 
 ## A. Cloudflare Workers
 
@@ -67,3 +67,13 @@ Dalam konfigurasi semasa, Worker `r4335` menggunakan **Custom Domain** untuk `r4
 ## Ujian lokal tanpa menerbitkan laman
 
 Selepas `npm ci`, jalankan `npm run check:worker` untuk membina laman dan menyemak konfigurasi Workers secara simulasi. Untuk melihat hasil di pelayar, pilih `npx wrangler dev --local` bagi Workers atau `npx wrangler pages dev dist` bagi Pages. Tekan **Ctrl+C** untuk berhenti.
+
+## R4335 Forms
+
+Forms menggunakan Worker dalam `worker/index.ts`. Hosting fail statik sahaja memaparkan halaman utama tetapi tidak menyediakan API borang. Fail migrasi D1 berada dalam `migrations/`.
+
+- `npm run dev` menyediakan D1 tempatan, kemudian menjalankan Vite. Kunci pembangunan dihasilkan dalam folder `.wrangler` yang diabaikan Git. Jalankan `npm run db:local` sebelum menggunakan `npm run preview` kali pertama.
+- Projek ini telah dipautkan kepada D1 `r4335-forms` melalui binding `DB`. Jalankan `npx wrangler d1 migrations apply r4335-forms --remote` untuk migrasi baharu sebelum penerbitan yang memerlukannya.
+- Kunci `FORMS_KEY` disimpan sebagai rahsia Worker. Pada pemasangan baharu, tetapkan nilai rawak 32 bait yang dikodkan dalam Base64 melalui `npx wrangler secret put FORMS_KEY`. Jangan gantikan kunci aktif tanpa membuat migrasi data sambungan yang disulitkan. Jangan masukkan token sebenar dalam Git.
+- `forms.r4335.my` ialah Custom Domain Worker yang sama. Pautan utama berbentuk `https://forms.r4335.my/nama-borang`. Untuk alias khusus bagi borang yang telah diterbitkan, pemilik zon boleh menambah Custom Domain `f-nama-borang.r4335.my` pada Worker ini. Alias itu menghala ke pautan utama. Tiada DNS wildcard atau peruntukan subdomain automatik setiap borang. Tanggalkan alias sebelum nama borang dilepaskan.
+- Uji penerbitan dengan dua profil pelayar. Pastikan profil penerima hanya dapat mengisi borang, kemudian semak respons dalam profil pencipta dan padam borang ujian.

@@ -4,18 +4,23 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "npm run db:local && vite",
+    "db:local": "wrangler d1 migrations apply r4335-forms --local",
+    "test": "node --test test/forms.test.mjs",
+    "build": "tsc --noEmit && tsc -p worker && vite build",
     "preview": "vite preview",
     "check:worker": "npm run build && wrangler deploy --dry-run"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "wrangler": "^4.177.0"
   },
   "dependencies": {
+    "lucide-preact": "^1.97.0",
+    "preact": "^10.29.8",
     "three": "^0.188.0"
   }
 }

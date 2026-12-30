@@ -1,8 +1,21 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "r4335",
+  "main": "./worker/index.ts",
   "compatibility_date": "2026-12-28",
   "assets": {
-    "directory": "./dist"
-  }
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/api/forms", "/api/forms/*", "/forms", "/forms/*"]
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "r4335-forms",
+    "database_id": "01d459f8-1984-4ff8-84ac-770c5993d22b"
+  }],
+  "ratelimits": [{
+    "name": "FORM_LIMIT",
+    "namespace_id": "433501",
+    "simple": { "limit": 20, "period": 60 }
+  }]
 }
