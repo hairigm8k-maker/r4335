@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="R4335.my is coming soon. Thank you for waiting." />
-    <title>R4335.my — Coming Soon</title>
+    <meta name="description" content="R4335.my — leave your email to get notified." />
+    <title>R4335.my</title>
     <link rel="canonical" href="https://r4335.my/" />
     <script type="application/ld+json">
       {
@@ -37,9 +37,30 @@
 
       <main>
         <div class="intro">
-          <img class="signature" src="/r4335.png" width="1754" height="896" alt="R4335.my" fetchpriority="high" />
-          <h1>Coming soon<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></h1>
-          <p>Thank you for waiting.</p>
+          <h1>
+            <img class="signature" src="/r4335.png" width="1754" height="896" alt="R4335.my" fetchpriority="high" />
+          </h1>
+          <form class="notify" action="/api/notify" method="post" novalidate>
+            <label class="sr-only" for="notify-email">Email address</label>
+            <div class="notify-row">
+              <input
+                id="notify-email"
+                name="email"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                placeholder="you@example.com"
+                maxlength="254"
+                required
+              />
+              <button type="submit">Notify me</button>
+            </div>
+            <div class="hp" aria-hidden="true">
+              <label for="notify-website">Website</label>
+              <input id="notify-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+            <p class="notify-status" role="status" aria-live="polite">Thank you for waiting.</p>
+          </form>
         </div>
         <div class="sculpture">
           <img src="/interlock.webp" alt="Interlock, three intertwined polished steel loops" fetchpriority="high" />

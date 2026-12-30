@@ -131,24 +131,86 @@ main {
 .sculpture.ready { touch-action: pan-y; cursor: grab; }
 .sculpture.ready:active { cursor: grabbing; }
 .sculpture:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
-h1 {
-  margin-top: 16px;
-  font-size: 35px;
-  line-height: 40px;
-  font-weight: 500;
-  letter-spacing: -.6px;
+h1 { margin: 0; font: inherit; line-height: 0; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
-.dots {
-  display: inline-flex;
-  gap: 4px;
-  margin-left: 4px;
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
-.dots i {
-  border-radius: 50%;
+.notify {
+  width: min(100%, 400px);
+  margin: 16px auto 0;
+}
+.notify-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.notify input[type="email"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #dcdfe4;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  box-shadow: 0 1px 2px #172b4d0a;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.notify input[type="email"]::placeholder { color: #626f86; }
+.notify input[type="email"]:hover { border-color: #b3b9c4; }
+.notify input[type="email"]:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-color: var(--blue);
+}
+.notify input[type="email"][aria-invalid="true"] { border-color: #ca3521; }
+.notify button[type="submit"] {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
   background: var(--blue);
-  width: 5px;
-  height: 5px;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .15s ease;
 }
+.notify button[type="submit"]:hover { background: #0055cc; }
+.notify button[type="submit"]:active { background: #09326c; }
+.notify button[type="submit"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.notify button[type="submit"]:disabled { opacity: .7; cursor: wait; }
+.notify-status {
+  margin-top: 12px;
+  min-height: 20px;
+  color: var(--secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+.notify-status[data-state="success"] { color: #166b47; }
+.notify-status[data-state="error"] { color: #ca3521; }
 p { margin-top: 16px; color: var(--secondary); }
 
 .marquee {
@@ -188,13 +250,9 @@ footer, small { font-size: 12px; line-height: 16px; color: var(--secondary); }
 
 .track:has(.brands + .brands) { animation: scroll 36s -34.4s linear infinite; }
 :root[data-motion="on"] .page::before { animation: glacier 14s ease-in-out infinite alternate; }
-.dots i { animation: pulse 1.8s ease-in-out infinite; }
-.dots i:nth-child(2) { animation-delay: .18s; }
-.dots i:nth-child(3) { animation-delay: .36s; }
 :root:not([data-motion="on"]) .page * { animation-play-state: paused; }
 @keyframes glacier { to { transform: scale(1.06); } }
 @keyframes scroll { to { transform: translateX(-33.333333%); } }
-@keyframes pulse { 0%, 65%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
 
 @media (max-height: 880px) {
   header { margin-top: 16px; }
@@ -224,7 +282,7 @@ footer, small { font-size: 12px; line-height: 16px; color: var(--secondary); }
   .sculpture { grid-row: 1; width: min(90vw, clamp(30svh, 65svh - 196px, 38svh)); }
   .intro { margin-top: 16px; }
   .signature { width: min(85vw, 42svh); }
-  h1 { font-size: 29px; line-height: 32px; font-weight: 600; margin-top: 0; }
+  .notify { width: min(88vw, 380px); margin-top: 8px; }
   p { margin-top: 8px; }
   .marquee { margin-bottom: 12px; }
 }
@@ -244,13 +302,16 @@ footer, small { font-size: 12px; line-height: 16px; color: var(--secondary); }
 }
 @media (max-width: 359px) {
   footer svg { display: none; }
+  .notify-row { flex-direction: column; }
 }
 
 @media (max-height: 700px), (max-aspect-ratio: 1/1) and (max-height: 832px) {
   header, footer { margin-block: 4px; }
   .header-signature { width: 104px; }
   main { padding-block: 0 12px; }
-  h1 { margin: 0; font-size: 24px; line-height: 28px; }
+  .notify { margin-top: 4px; }
+  .notify input[type="email"], .notify button[type="submit"] { height: 40px; }
+  .notify-status { margin-top: 8px; }
   p { margin-top: 8px; }
   .marquee { margin-block: 4px 8px; font-size: min(2.7vw, 12px); }
   .wordmark { margin-bottom: 0; }

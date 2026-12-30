@@ -14,7 +14,7 @@ Pilih **A** atau **B**, uji alamat sementara, kemudian sambungkan domain dalam b
 | Deploy command | `npx wrangler deploy` | Tiada |
 | Build output directory | Sudah ditetapkan dalam Wrangler | `dist` |
 
-Halaman utama tidak memerlukan pemboleh ubah rahsia. Untuk pembina borang dan integrasi, gunakan kaedah A dan ikuti [persediaan Forms](#r4335-forms). Fail `.node-version` memilih Node.js 24. Gunakan akaun Cloudflare yang sama untuk projek dan domain.
+Halaman utama menggunakan `POST /api/notify` melalui Resend untuk menghantar pendaftaran e-mel ke `hq@r4335.my`. Tetapkan rahsia `RESEND_API_KEY` menggunakan `npx wrangler secret put RESEND_API_KEY` (dan pastikan domain `r4335.my` disahkan dalam Resend, atau tetapkan `NOTIFY_FROM` jika menggunakan alamat penghantar lain). Untuk pembangunan tempatan, masukkan `RESEND_API_KEY=...` dalam `.dev.vars`. Untuk pembina borang dan integrasi, gunakan kaedah A dan ikuti [persediaan Forms](#r4335-forms). Fail `.node-version` memilih Node.js 24. Gunakan akaun Cloudflare yang sama untuk projek dan domain.
 
 ## A. Cloudflare Workers
 

@@ -10,6 +10,7 @@ import {
 } from '../src/forms/model.ts'
 import { auth, session, json } from './auth.ts'
 import { dispatch, saveDestinations } from './destinations.ts'
+import { handleNotify } from './notify.ts'
 
 export interface Env {
   DB: D1Database
@@ -17,6 +18,8 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string
   FORMS_KEY: string
   FORM_LIMIT: RateLimit
+  RESEND_API_KEY?: string
+  NOTIFY_FROM?: string
 }
 
 interface Row {
@@ -265,6 +268,10 @@ export default {
     // arbitrary DNS records or grant the application access to the zone.
     if (alias && pathname === '/')
       return Response.redirect('https://forms.r4335.my/' + alias + url.search, 302)
+    if (pathname === '/api/notify') {
+      if (share || alias) return json({ error: 'Not found.' }, 404)
+      return handleNotify(req, env, url)
+    }
     if (pathname.startsWith('/api/forms')) {
       try {
         return await api(req, env, ctx, url)

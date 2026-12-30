@@ -23,7 +23,7 @@ function formsServer(): Plugin {
       if (url.pathname.startsWith('/forms')) res.setHeader('X-Frame-Options', 'DENY')
       if (/^\/forms(?:\/[a-z0-9-]{3,40})?\/?$/.test(url.pathname))
         req.url = '/forms/index.html' + url.search
-      if (!url.pathname.startsWith('/api/forms')) return next()
+      if (!url.pathname.startsWith('/api/forms') && url.pathname !== '/api/notify') return next()
       try {
         const { env, ctx } = await (local ??= start())
         const body = req.method === 'POST' ? Readable.toWeb(req) : undefined

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "npm run db:local && vite",
     "db:local": "wrangler d1 migrations apply r4335-forms --local",
-    "test": "node --test test/forms.test.mjs test/creator.test.mjs",
+    "test": "node --test test/forms.test.mjs test/creator.test.mjs test/notify.test.mjs",
     "build": "tsc --noEmit && tsc -p worker && vite build",
     "preview": "vite preview",
     "check:worker": "npm run build && wrangler deploy --dry-run"
