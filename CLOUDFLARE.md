@@ -16,7 +16,9 @@ Pilih **A** atau **B**, uji alamat sementara, kemudian sambungkan domain dalam b
 
 Halaman utama menggunakan `POST /api/notify` melalui Resend untuk menghantar pendaftaran e-mel ke `hq@r4335.my`. Tetapkan rahsia `RESEND_API_KEY` menggunakan `npx wrangler secret put RESEND_API_KEY` (dan pastikan domain `r4335.my` disahkan dalam Resend, atau tetapkan `NOTIFY_FROM` jika menggunakan alamat penghantar lain). Untuk pembangunan tempatan, masukkan `RESEND_API_KEY=...` dalam `.dev.vars`. Untuk pembina borang dan integrasi, gunakan kaedah A dan ikuti [persediaan Forms](#r4335-forms). Fail `.node-version` memilih Node.js 24. Gunakan akaun Cloudflare yang sama untuk projek dan domain.
 
-Untuk menghantar salinan peribadi bagi setiap pendaftaran baharu **Notify me**, jalankan `npx wrangler secret put NOTIFY_BCC` dan masukkan satu alamat e-mel penerima apabila diminta. Resend menghantar satu mesej ke `hq@r4335.my` dengan salinan BCC ke alamat tersebut. Tetapan ini hanya meliputi pendaftaran laman utama. Jika tiada `NOTIFY_BCC`, hanya HQ menerima mesej. Simpan alamat peribadi di luar Git.
+Setiap pendaftaran **Notify me** menghantar notifikasi berasingan ke `hq@r4335.my` dan alamat pemilik, serta ucapan terima kasih kepada pendaftar. Untuk menetapkan atau membetulkan alamat pemilik, gunakan `npx wrangler secret put NOTIFY_BCC`. Nama rahsia lama dikekalkan. Setiap mesej kini mempunyai satu penerima dan status penghantaran sendiri di Resend. Tanpa rahsia ini, hanya HQ dan pendaftar menerima mesej. Jangan simpan alamat pemilik dalam Git.
+
+Untuk menukar e-mel terima kasih di produksi, buka [Templates di Resend](https://resend.com/templates), sunting `r4335-launch-welcome` dan terbitkan perubahan. Tetapan Worker `NOTIFY_TEMPLATE` merujuk kepada alias templat ini. Pastikan templat kekal diterbitkan semasa tetapan itu aktif. Tanpa `NOTIFY_TEMPLATE`, Worker menggunakan versi HTML dan teks biasa dalam `worker/notify-email.ts`. Logo dan grafik dimuatkan melalui HTTPS dari laman utama. Resend menggunakan kunci idempotensi untuk mengelakkan penghantaran berganda bagi permintaan yang sama dalam tempoh 24 jam.
 
 ## A. Cloudflare Workers
 

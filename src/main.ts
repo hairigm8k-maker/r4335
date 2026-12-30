@@ -74,7 +74,7 @@ form?.addEventListener('submit', async (event) => {
   emailInput.removeAttribute('aria-invalid')
   submitButton.disabled = true
   submitButton.textContent = 'Sending…'
-  setStatus('Sending your email…')
+  setStatus('Signing you up…')
 
   try {
     const response = await fetch('/api/notify', {
@@ -88,7 +88,7 @@ form?.addEventListener('submit', async (event) => {
       return
     }
     emailInput.value = ''
-    setStatus(`Thanks — we’ll notify you at ${email}.`, 'success')
+    setStatus('Thanks for signing up! Check your inbox for a welcome email.', 'success')
   } catch {
     setStatus('Could not send your email right now. Please try again.', 'error')
   } finally {

@@ -1,3 +1,5 @@
+import { signupAlert, thankYouEmail } from './notify-email.ts'
+
 const NOTIFY_TO = 'hq@r4335.my'
 const DEFAULT_FROM = 'R4335.my <noreply@r4335.my>'
 const MAX_BODY_BYTES = 2048
@@ -6,6 +8,7 @@ export interface NotifyEnv {
   RESEND_API_KEY?: string
   NOTIFY_FROM?: string
   NOTIFY_BCC?: string
+  NOTIFY_TEMPLATE?: string
   FORM_LIMIT: RateLimit
 }
 
@@ -25,9 +28,11 @@ function validEmail(value: unknown): value is string {
   if (typeof value !== 'string') return false
   const email = value.trim()
   if (email.length < 5 || email.length > 254) return false
-  if (/[\r\n\0\s<>()[\]\\,;:"]/.test(email)) return false
+  if (/[\u0000-\u001f\u007f\s<>()[\]\\,;:"]/.test(email)) return false
   const at = email.indexOf('@')
   if (at < 1 || at > 64 || at !== email.lastIndexOf('@')) return false
+  const local = email.slice(0, at)
+  if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false
   const labels = email.slice(at + 1).split('.')
   if (labels.length < 2) return false
   return (
@@ -64,7 +69,8 @@ async function readJson(req: Request): Promise<Record<string, unknown> | null> {
 
 export async function handleNotify(req: Request, env: NotifyEnv, url: URL): Promise<Response> {
   if (req.method !== 'POST') return respond({ error: 'Method not allowed.' }, 405, { Allow: 'POST' })
-  if (req.headers.get('Origin') !== url.origin) return respond({ error: 'Please submit from r4335.my.' }, 403)
+  if (req.headers.get('Origin') !== url.origin)
+    return respond({ error: 'Please submit from r4335.my.' }, 403)
 
   const ip = req.headers.get('CF-Connecting-IP') || 'local'
   const allowed = await env.FORM_LIMIT.limit({ key: 'notify:' + ip })
@@ -80,41 +86,56 @@ export async function handleNotify(req: Request, env: NotifyEnv, url: URL): Prom
   if (!validEmail(body.email)) {
     return respond({ error: 'Please enter a valid email address.' }, 400)
   }
-  const email = body.email.trim()
+  const email = body.email.trim().toLowerCase()
 
   if (!env.RESEND_API_KEY) {
-    return respond({ error: 'Email signup is temporarily unavailable. Please email contact@r4335.my.' }, 503)
+    return respond(
+      { error: 'Email signup is temporarily unavailable. Please email contact@r4335.my.' },
+      503,
+    )
   }
 
-  // Only the Worker config can select a recipient. Keep HQ delivery available on misconfiguration.
+  // Keep the existing secret name. Each recipient gets a separate message and delivery event.
   const copy = env.NOTIFY_BCC?.trim()
-  const bcc = copy && validEmail(copy) && copy.toLowerCase() !== NOTIFY_TO ? [copy] : undefined
-  if (copy && !bcc) console.warn('Ignoring invalid or duplicate NOTIFY_BCC.')
+  const recipients = [NOTIFY_TO]
+  if (copy && validEmail(copy) && copy.toLowerCase() !== NOTIFY_TO) recipients.push(copy)
+  else if (copy) console.warn('Ignoring invalid or duplicate NOTIFY_BCC.')
+
+  const from = env.NOTIFY_FROM || DEFAULT_FROM
+  const alert = signupAlert(email)
+  const welcome = thankYouEmail()
+  const template = env.NOTIFY_TEMPLATE?.trim()
+  const messages = [
+    ...recipients.map((to) => ({ from, to: [to], ...alert })),
+    {
+      from,
+      to: [email],
+      ...(template ? { template: { id: template }, reply_to: welcome.reply_to } : welcome),
+    },
+  ]
 
   try {
-    const delivery = await fetch('https://api.resend.com/emails', {
+    // Identical submissions and retries reuse the same Resend batch for 24 hours.
+    const payload = JSON.stringify(messages)
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload))
+    const key = Array.from(new Uint8Array(hash), (n) => n.toString(16).padStart(2, '0')).join('')
+    const delivery = await fetch('https://api.resend.com/emails/batch', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${env.RESEND_API_KEY}`,
         'Content-Type': 'application/json',
+        'Idempotency-Key': 'notify/' + key,
       },
-      body: JSON.stringify({
-        from: env.NOTIFY_FROM || DEFAULT_FROM,
-        to: [NOTIFY_TO],
-        bcc,
-        reply_to: email,
-        subject: `New email signup: ${email}`,
-        text: [
-          'Someone requested to be notified from R4335.my.',
-          '',
-          `Email: ${email}`,
-          `Time: ${new Date().toISOString()}`,
-          `Page: ${url.origin}/`,
-        ].join('\n'),
-      }),
+      body: payload,
+      redirect: 'error',
       signal: AbortSignal.timeout(10000),
     })
-    if (!delivery.ok) {
+    const result = delivery.ok ? await delivery.json<{ data?: { id: string }[] }>() : null
+    if (
+      !Array.isArray(result?.data) ||
+      result.data.length !== messages.length ||
+      !result.data.every((m) => m.id)
+    ) {
       console.error('Resend notify failed:', delivery.status)
       return respond({ error: 'Could not send your email right now. Please try again.' }, 502)
     }
