@@ -24,8 +24,6 @@ function layout(title: string, preview: string, content: string, footer: string)
       .gutter { padding: 18px 12px !important }
       .copy { padding: 30px 22px !important }
       .headline { font-size: 29px !important; line-height: 35px !important }
-      .brand { padding-left: 14px !important }
-      .chrome { padding-right: 8px !important }
     }
   </style>
 </head>
@@ -36,19 +34,10 @@ function layout(title: string, preview: string, content: string, footer: string)
       <!--[if mso]><table role="presentation" width="560"><tr><td><![endif]-->
       <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#ffffff"
         style="max-width:560px;border:1px solid #dfe6ee;border-radius:22px;overflow:hidden;background:#ffffff">
-        <tr><td style="border-radius:21px 21px 0 0;background-color:#e5f1ff;background-image:linear-gradient(120deg,#f6fbff 5%,#d8eaff 68%,#d9dffa)">
-          <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
-            <tr>
-              <td width="56%" class="brand" align="center" style="padding:26px 0 26px 34px">
-                <a href="${site}/" style="color:#172b4d;text-decoration:none">
-                  <img src="${site}/r4335.png" width="205" alt="R4335.my" style="border:0;display:block;max-width:205px;width:100%;height:auto">
-                </a>
-              </td>
-              <td width="44%" class="chrome" align="center" style="padding:4px 22px 4px 0">
-                <img alt="" width="202" src="${site}/interlock.webp" style="border:0;display:block;max-width:202px;width:100%;height:auto">
-              </td>
-            </tr>
-          </table>
+        <tr><td align="center" style="border-radius:21px 21px 0 0;background-color:#e5f1ff;padding:0">
+          <a href="${site}/" style="display:block;color:#172b4d;text-decoration:none">
+            <img src="${site}/email/r4335-header-v2.png" width="558" alt="R4335.my" style="display:block;width:100%;max-width:558px;height:auto;border:0;border-radius:21px 21px 0 0">
+          </a>
         </td></tr>
         <tr><td class="copy" style="padding:38px 42px 36px;font-family:Arial,Helvetica,sans-serif">
           <h1 class="headline" style="font-family:Arial,Helvetica,sans-serif;margin:0 0 16px;font-size:34px;line-height:41px;letter-spacing:-1.2px;color:#101f38">${title}</h1>

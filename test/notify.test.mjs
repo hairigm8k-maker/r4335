@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import worker from '../worker/index.ts'
 
@@ -69,7 +70,8 @@ test('Resend sends separate HQ, owner and thank-you emails for both homepages', 
     for (const m of batch) {
       assert.equal(m.from, 'R4335.my <noreply@r4335.my>')
       assert.ok(!('bcc' in m || 'cc' in m))
-      assert.match(m.html, /https:\/\/r4335\.my\/r4335\.png/)
+      assert.match(m.html, /https:\/\/r4335\.my\/email\/r4335-header-v2\.png/)
+      assert.doesNotMatch(m.html, /interlock\.webp|\/r4335\.png/)
       assert.match(m.html, /alt="R4335.my"/)
       assert.doesNotMatch(JSON.stringify(m), /stranger@example|intruder/)
     }
@@ -84,6 +86,15 @@ test('Resend sends separate HQ, owner and thank-you emails for both homepages', 
     assert.doesNotMatch(JSON.stringify(thanks), /hq@|owner@/)
   }
 })
+test('Email header keeps the light background behind both marks in dark mode', () => {
+  const png = readFileSync(new URL('../public/email/r4335-header-v2.png', import.meta.url))
+  assert.equal(png.toString('ascii', 1, 4), 'PNG')
+  assert.equal(png.readUInt32BE(16), 1116)
+  assert.equal(png.readUInt32BE(20), 420)
+  assert.equal(png[25], 2, 'Use an opaque RGB image for mail clients')
+  assert.ok(!png.includes(Buffer.from('tRNS')))
+})
+
 test('Only the registrant gets the published template, with no inline body or subject overrides', async (t) => {
   const calls = captureBatch(t)
   const env = makeEnv({ NOTIFY_BCC: 'owner@example.org', NOTIFY_TEMPLATE: 'r4335-launch-welcome' })
