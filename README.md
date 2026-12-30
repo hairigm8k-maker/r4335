@@ -12,7 +12,9 @@ Seret model **Interlock** ke kiri atau kanan untuk memutarkannya. Anda juga bole
 
 Three.js memainkan animasi 25 saat dalam [R4335-Animated.glb](assets/R4335-Animated.glb) dengan pemetaan tona ACES Filmic. Pantulan menggunakan [Footprint Court 2K](https://github.com/donmccurdy/three-gltf-viewer/blob/main/src/environments.js) oleh Christian Bloch, HDR Labs ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)). Fail EXR disimpan tanpa perubahan. [Kredit aset](public/credits.txt).
 
-Semasa model dimuatkan, halaman memaparkan [render statik](public/interlock.webp) daripada sudut kamera yang sama. Imej ini kekal jika WebGL 2 tidak tersedia atau fail 3D gagal dimuatkan.
+Logo krom [R4335.MY](assets/R4335-MY.glb) terletak di bawah barisan jenama. Setiap tujuh saat, lapan aksara naik dan condong sedikit mengikut turutan dari kiri ke kanan sebelum kembali sejajar. Kedua-dua model menggunakan pemetaan tona ACES Filmic dan berkongsi satu persekitaran Footprint Court.
+
+Semasa model dimuatkan, halaman memaparkan imej statik [Interlock](public/interlock.webp) dan [logo krom](public/wordmark.webp) daripada sudut kamera yang sama. Imej ini kekal jika WebGL 2 tidak tersedia atau fail 3D gagal dimuatkan.
 
 ## Jalankan di komputer
 
@@ -44,7 +46,8 @@ Gantikan nama fail dan mesej commit mengikut perubahan anda. Cloudflare Workers 
 | --- | --- |
 | [index.html](index.html) | Teks, pautan e-mel, logo dan susunan jenama |
 | [src/main.ts](src/main.ts) | Kawalan animasi, pengulangan marquee dan tahun Malaysia |
-| [src/hero.ts](src/hero.ts) | Kamera, pencahayaan, animasi dan interaksi 3D |
+| [src/hero.ts](src/hero.ts) | Paparan kedua-dua model, pencahayaan dan interaksi 3D |
+| [src/wordmark.ts](src/wordmark.ts) | Kamera dan animasi setiap aksara dalam logo krom |
 | [assets/](assets/) | Model GLB dan persekitaran EXR yang dibundel oleh Vite |
 | [src/style.css](src/style.css) | Reka letak responsif, warna dan gerakan |
 | [public/](public/) | Logo, render statik, ikon tab dan fail SVG |

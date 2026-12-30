@@ -28,7 +28,7 @@ reducedMotion.addEventListener('change', updateMotion)
 window.addEventListener('popstate', updateMotion)
 updateMotion()
 
-const canvas = document.querySelector<HTMLCanvasElement>('.sculpture canvas')!
+const canvas = document.querySelector<HTMLCanvasElement>('.stage')!
 if (canvas.getContext('webgl2', { alpha: true, antialias: true })) {
   import('./hero')
     .then(({ createHero }) => createHero(canvas))
@@ -36,5 +36,5 @@ if (canvas.getContext('webgl2', { alpha: true, antialias: true })) {
       setPlaying = play
       play(document.documentElement.dataset.motion === 'on')
     })
-    .catch((error) => console.warn('Using the still image of Interlock.', error))
+    .catch((error) => console.warn('Using the still previews of the 3D models.', error))
 }

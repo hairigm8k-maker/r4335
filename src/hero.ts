@@ -5,14 +5,21 @@ import {
   Group,
   PerspectiveCamera,
   Scene,
+  Vector4,
   WebGLRenderer,
+  type Camera,
 } from 'three'
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import modelUrl from '../assets/R4335-Animated.glb?url'
 import courtUrl from '../assets/footprint_court_2k.exr?url'
+import { loadWordmark } from './wordmark'
 
 export async function createHero(canvas: HTMLCanvasElement) {
+  const page = canvas.parentElement!
+  const sculpture = page.querySelector<HTMLElement>('.sculpture')!
+  const poster = sculpture.querySelector('img')!
+  const logo = page.querySelector<HTMLImageElement>('.wordmark')!
   const [model, court] = await Promise.all([
     new GLTFLoader().loadAsync(modelUrl),
     new EXRLoader().loadAsync(courtUrl),
@@ -38,9 +45,24 @@ export async function createHero(canvas: HTMLCanvasElement) {
   let playing = false
   let frame = 0
   let previousTime = 0
+  let wordmark: Awaited<ReturnType<typeof loadWordmark>> | undefined
+  let waveStart = 0
+  const heroView = new Vector4()
+  const logoView = new Vector4()
+
+  // Share one WebGL context and one filtered environment across the two views.
+  function draw(view: Vector4, world: Scene, eye: Camera) {
+    renderer.setViewport(view)
+    renderer.setScissor(view)
+    renderer.render(world, eye)
+  }
 
   function render() {
-    renderer.render(scene, camera)
+    draw(heroView, scene, camera)
+    if (wordmark) {
+      wordmark.wave(playing ? mixer.time - waveStart : 0)
+      draw(logoView, wordmark.scene, wordmark.camera)
+    }
   }
 
   function tick(now: number) {
@@ -59,48 +81,84 @@ export async function createHero(canvas: HTMLCanvasElement) {
   }
 
   function resize() {
-    const size = canvas.clientWidth
-    if (!size) return
-    const resolution = Math.min(Math.max(devicePixelRatio, 1.5), 2, 1440 / size)
-    renderer.setDrawingBufferSize(size, size, resolution)
+    // Fit the transparent canvas to the union of the two poster rectangles.
+    const parent = page.getBoundingClientRect()
+    const hero = poster.getBoundingClientRect()
+    const mark = logo.getBoundingClientRect()
+    const left = Math.min(hero.left, mark.left)
+    const right = Math.max(hero.right, mark.right)
+    const width = right - left
+    const height = mark.bottom - hero.top
+    if (!width || height <= 0) return
+    canvas.style.left = `${left - parent.left}px`
+    canvas.style.top = `${hero.top - parent.top}px`
+    canvas.style.width = `${width}px`
+    canvas.style.height = `${height}px`
+    const resolution = Math.min(Math.max(devicePixelRatio, 1.5), 2, 1800 / Math.max(width, height))
+    renderer.setDrawingBufferSize(width, height, resolution)
+    renderer.setScissorTest(true)
+    // WebGL measures the viewport from the lower left corner.
+    heroView.set(hero.left - left, mark.bottom - hero.bottom, hero.width, hero.height)
+    logoView.set(mark.left - left, 0, mark.width, mark.height)
     render()
   }
 
   let drag: { id: number; x: number; start: number } | undefined
-  canvas.addEventListener('pointerdown', (event) => {
+  sculpture.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0) return
-    canvas.setPointerCapture(event.pointerId)
+    sculpture.setPointerCapture(event.pointerId)
     drag = { id: event.pointerId, x: event.clientX, start: pivot.rotation.y }
   })
-  canvas.addEventListener('pointermove', (event) => {
+  sculpture.addEventListener('pointermove', (event) => {
     if (!drag || drag.id !== event.pointerId) return
-    pivot.rotation.y = drag.start + (event.clientX - drag.x) * Math.PI * 2 / canvas.clientWidth
+    pivot.rotation.y = drag.start + (event.clientX - drag.x) * Math.PI * 2 / poster.clientWidth
     render()
   })
-  canvas.addEventListener('lostpointercapture', () => { drag = undefined })
-  canvas.addEventListener('keydown', (event) => {
+  sculpture.addEventListener('lostpointercapture', () => { drag = undefined })
+  sculpture.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
     pivot.rotation.y += (event.key === 'ArrowLeft' ? -1 : 1) * Math.PI / 12
     render()
   })
+
+  function showModels(ready: boolean) {
+    logo.classList.toggle('ready', ready && !!wordmark)
+    sculpture.classList.toggle('ready', ready)
+    sculpture.tabIndex = ready ? 0 : -1
+  }
   canvas.addEventListener('webglcontextlost', () => {
-    canvas.classList.remove('ready')
+    showModels(false)
     cancelAnimationFrame(frame)
   })
   canvas.addEventListener('webglcontextrestored', () => {
     resize()
-    canvas.classList.add('ready')
+    showModels(true)
     syncPlayback()
   })
 
   resize()
-  new ResizeObserver(resize).observe(canvas)
+  const observer = new ResizeObserver(resize)
+  for (const element of [page, poster, logo]) observer.observe(element)
   document.addEventListener('visibilitychange', syncPlayback)
-  canvas.classList.add('ready')
-  canvas.title = 'Drag or use the arrow keys to rotate'
+  sculpture.title = 'Drag or use the arrow keys to rotate'
+  sculpture.setAttribute('role', 'img')
+  sculpture.setAttribute('aria-label', `${poster.alt}. ${sculpture.title}.`)
+  showModels(true)
+
+  loadWordmark(court)
+    .then((mark) => {
+      wordmark = mark
+      waveStart = mixer.time
+      if (renderer.getContext().isContextLost()) return
+      render()
+      logo.classList.add('ready')
+    })
+    .catch((error) => console.warn('Using the still image of the R4335.my wordmark.', error))
+
   return (running: boolean) => {
     playing = running
+    if (!running) render()
     syncPlayback()
   }
 }
