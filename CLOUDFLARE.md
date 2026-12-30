@@ -52,11 +52,14 @@ Jika `r4335.my` sudah berstatus **Active** dalam akaun Cloudflare yang sama, ter
 | [Workers](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) | Pilih Worker **r4335** → **Settings** → **Domains & Routes** → **Add** → **Custom Domain**. Masukkan `r4335.my` dan klik **Add Custom Domain**. |
 | [Pages](https://developers.cloudflare.com/pages/configuration/custom-domains/) | Pilih projek Pages → **Custom domains** → **Set up a custom domain**. Masukkan `r4335.my`, tekan **Continue** dan sahkan rekod DNS yang dicadangkan. |
 
-Cloudflare akan mengurus rekod untuk domain yang disambungkan melalui papan pemuka. Jika ada konflik dengan rekod laman parkir, semak dahulu kegunaan rekod itu. Kekalkan rekod perkhidmatan lain. Ulang proses untuk `www.r4335.my` jika anda mahukan kedua-dua alamat.
+Cloudflare akan mengurus rekod untuk domain yang disambungkan melalui papan pemuka. Jika ada konflik dengan rekod laman parkir, semak dahulu kegunaan rekod itu. Kekalkan rekod perkhidmatan lain.
+
+Dalam konfigurasi semasa, Worker `r4335` menggunakan **Custom Domain** untuk `r4335.my` dan [Worker Route](https://developers.cloudflare.com/workers/configuration/routing/routes/) `www.r4335.my/*` untuk rekod DNS `www` yang sudah berstatus **Proxied**. Kedua-dua tetapan ini diurus di Cloudflare. Untuk memulihkan laluan `www`, pilih Worker **r4335** → **Settings** → **Domains & Routes** → **Add** → **Route**, pilih zon `r4335.my` dan masukkan `www.r4335.my/*`.
 
 ### 3. Uji dan kemas kini
 
-- Setelah domain dan sijil aktif, buka [https://r4335.my](https://r4335.my) di telefon dan komputer.
+- Buka [r4335.my](https://r4335.my/) dan [www.r4335.my](https://www.r4335.my/) di telefon dan komputer. Kedua-duanya memaparkan halaman yang sama.
+- Alamat utama untuk carian ialah `https://r4335.my/`. Pastikan URL kanonik dalam `index.html` sepadan dengan [peta laman](https://r4335.my/sitemap.xml) yang dirujuk oleh [robots.txt](https://r4335.my/robots.txt).
 - Jika alamat sementara berfungsi tetapi domain gagal, semak status **Active**, nameserver di pendaftar dan domain pada projek. Di PowerShell, gunakan `Resolve-DnsName r4335.my -Type NS` untuk membandingkan hasil dengan dua nameserver yang ditetapkan.
 - Jika DNS terus memulangkan `SERVFAIL`, semak delegasi nameserver dan rekod DS lama bersama pendaftar domain.
 - Selepas sambungan Git aktif, setiap push ke `main` akan mencetuskan binaan baharu. Semak **Deployments** untuk melihat hasilnya.
