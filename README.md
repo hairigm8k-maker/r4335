@@ -73,4 +73,4 @@ Gantikan nama fail dan mesej commit mengikut perubahan anda. Cloudflare Workers 
 
 ## Sumber logo
 
-[Logo R4335.my](https://aaaaaaa.hairiamri.buzz/1798444607216-zdqnyl.png) disimpan sebagai `public/r4335.png`. SVG untuk [Apple](https://thesvg.org/icons/apple/mono.svg), [Samsung](https://thesvg.org/icons/samsung/mono.svg), [ikon GitHub](https://thesvg.org/icons/github/mono.svg) dan [tulisan GitHub](https://thesvg.org/icons/github/wordmark.svg) diperoleh daripada [theSVG](https://thesvg.org/). Logo Google disimpan sebagai `public/brands/google.svg`.
+[Logo R4335.my](https://aaaaaaa.hairiamri.buzz/1798444607216-zdqnyl.png) disimpan sebagai `public/r4335.png`. SVG untuk [Apple](https://thesvg.org/icons/apple/mono.svg), [ikon GitHub](https://thesvg.org/icons/github/mono.svg) dan [tulisan GitHub](https://thesvg.org/icons/github/wordmark.svg) diperoleh daripada [theSVG](https://thesvg.org/). Logo Next.js dan Google disimpan sebagai `public/brands/nextjs.svg` dan `public/brands/google.svg`.

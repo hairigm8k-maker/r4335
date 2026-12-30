@@ -12,4 +12,4 @@ CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/
 2K EXR from https://storage.googleapis.com/donmccurdy-static/footprint_court_2k.exr
 The EXR is redistributed unchanged and used for reflections in both 3D scenes and their still previews.
 
-Apple, Samsung, and GitHub brand marks from https://thesvg.org/
+Apple and GitHub brand marks from https://thesvg.org/

@@ -167,7 +167,7 @@ p { margin-top: 16px; color: var(--secondary); }
 .brands { width: 43em; justify-content: space-around; }
 .brands img { opacity: .7; }
 .apple { width: 2.1em; }
-.samsung { width: 6.95em; }
+.nextjs { width: 1.93em; }
 .google { width: 1.93em; }
 .github { gap: .44em; }
 .github img:first-child { width: 1.93em; }
