@@ -12,7 +12,7 @@ Seret model **Interlock** ke kiri atau kanan untuk memutarkannya. Anda juga bole
 
 Three.js memainkan animasi 25 saat dalam [R4335-Animated.glb](assets/R4335-Animated.glb) dengan pemetaan tona ACES Filmic. Pantulan menggunakan [Footprint Court 2K](https://github.com/donmccurdy/three-gltf-viewer/blob/main/src/environments.js) oleh Christian Bloch, HDR Labs ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)). Fail EXR disimpan tanpa perubahan. [Kredit aset](public/credits.txt).
 
-Logo krom [R4335.MY](assets/R4335-MY.glb) terletak di bawah barisan jenama. Setiap tujuh saat, lapan aksara naik dan condong sedikit mengikut turutan dari kiri ke kanan sebelum kembali sejajar. Kedua-dua model menggunakan pemetaan tona ACES Filmic dan berkongsi satu persekitaran Footprint Court.
+Logo krom [R4335.MY](assets/R4335-MY.glb) terletak di bawah barisan jenama. Dalam animasi Flip, setiap aksara berputar 360° pada paksi mendatar, bermula dari R hingga Y. Kitaran ini berulang setiap 5.4 saat. Kedua-dua model menggunakan pemetaan tona ACES Filmic dan berkongsi satu persekitaran Footprint Court.
 
 Semasa model dimuatkan, halaman memaparkan imej statik [Interlock](public/interlock.webp) dan [logo krom](public/wordmark.webp) daripada sudut kamera yang sama. Imej ini kekal jika WebGL 2 tidak tersedia atau fail 3D gagal dimuatkan.
 

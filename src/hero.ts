@@ -46,7 +46,7 @@ export async function createHero(canvas: HTMLCanvasElement) {
   let frame = 0
   let previousTime = 0
   let wordmark: Awaited<ReturnType<typeof loadWordmark>> | undefined
-  let waveStart = 0
+  let wordmarkStart = 0
   const heroView = new Vector4()
   const logoView = new Vector4()
 
@@ -60,7 +60,7 @@ export async function createHero(canvas: HTMLCanvasElement) {
   function render() {
     draw(heroView, scene, camera)
     if (wordmark) {
-      wordmark.wave(playing ? mixer.time - waveStart : 0)
+      wordmark.flip(playing ? mixer.time - wordmarkStart : 0)
       draw(logoView, wordmark.scene, wordmark.camera)
     }
   }
@@ -149,7 +149,7 @@ export async function createHero(canvas: HTMLCanvasElement) {
   loadWordmark(court)
     .then((mark) => {
       wordmark = mark
-      waveStart = mixer.time
+      wordmarkStart = mixer.time
       if (renderer.getContext().isContextLost()) return
       render()
       logo.classList.add('ready')
