@@ -5,6 +5,8 @@ import {
   CheckCircle2,
   ChevronDown,
   CloudCheck,
+  LogOut,
+  Save,
   Eye,
   FilePlus2,
   FolderOpen,
@@ -18,54 +20,61 @@ import {
   Plus,
   Smartphone,
 } from 'lucide-preact'
+import { Auth } from './Auth'
 import { Builder, example, field } from './Builder'
 import { Connect } from './Connect'
 import { Inbox } from './Inbox'
-import { type Changes, type FormSpec, type Saved, slugify, validateForm } from './model'
+import { type Changes, type Profile, type FormSpec, type Saved, slugify, validateForm } from './model'
 import { Brand, FormView, Modal, Published, Share, message, request, sharePrefix } from './ui'
 import './style.css'
 import './panels.css'
+import './account.css'
 
-const draftKey = 'r4335.forms.draft.v1'
-function initial() {
-  try {
-    const draft = JSON.parse(localStorage.getItem(draftKey) || 'null')
-    if (draft?.spec?.fields) return draft as { spec: FormSpec; slug: string; edited: boolean }
-  } catch {
-    /* The editor can still be used without local storage. */
-  }
-  return { spec: example(), slug: '', edited: false }
-}
 const tabs = [
   ['Build', PenLine],
   ['Connect', Plug],
   ['Responses', InboxIcon],
 ] as const
 type Tab = (typeof tabs)[number][0]
-type Dialog = 'forms' | 'publish' | 'shared' | 'preview' | 'new' | ''
+type Dialog = 'account' | 'forms' | 'publish' | 'shared' | 'preview' | 'new' | ''
 
-function Studio() {
-  const [draft] = useState(initial)
-  const [spec, setSpec] = useState(draft.spec)
-  const [slug, select] = useState(draft.slug)
+function Studio({ user }: { user: Profile }) {
+  const draftKey = 'r4335.forms.draft.v2.' + user.id
+  const [spec, setSpec] = useState(example)
+  const [slug, select] = useState('')
   const [forms, list] = useState<Saved[]>([])
+  const [ready, loaded] = useState(false)
   const [tab, go] = useState<Tab>('Build')
   const [dialog, show] = useState<Dialog>('')
   const [path, setPath] = useState('')
-  const [changes, update] = useState<Changes>({})
   const [error, fail] = useState('')
   const [connectionError, offline] = useState('')
   const [busy, setBusy] = useState(false)
   const [phone, mobile] = useState(false)
-  const [saved, stored] = useState(false)
   const [version, refresh] = useState(0)
-  const [edited, markEdited] = useState(draft.edited)
+  const [edited, markEdited] = useState(false)
   const current = forms.find((f) => f.slug === slug)
-  const dirty = Object.keys(changes).length > 0 || JSON.stringify(spec) !== JSON.stringify(current?.form)
+  const dirty = JSON.stringify(spec) !== JSON.stringify(current?.form)
   async function getForms() {
     try {
       const data = await request<Saved[]>()
       list(data)
+      if (!ready) {
+        let last: { slug: string; spec?: FormSpec } | null = null
+        try {
+          last = JSON.parse(sessionStorage.getItem(draftKey) || 'null')
+        } catch {
+          /* Optional tab recovery. */
+        }
+        const match = data.find((form) => form.slug === last?.slug)
+        const restore = last?.slug === '' || !!match
+        const selected = restore ? match : data[0]
+        const local = restore ? last?.spec : undefined
+        select(selected?.slug || '')
+        setSpec(local ?? selected?.form ?? example())
+        markEdited(!!local)
+        loaded(true)
+      }
       offline('')
     } catch (e) {
       offline(message(e))
@@ -75,31 +84,32 @@ function Studio() {
     void getForms()
   }, [])
   useEffect(() => {
+    if (!ready) return
     try {
-      localStorage.setItem(draftKey, JSON.stringify({ spec, slug, edited }))
-      stored(true)
+      sessionStorage.setItem(draftKey, JSON.stringify({ slug, spec: edited ? spec : undefined }))
     } catch {
-      stored(false)
+      /* Save draft still works. */
     }
-  }, [spec, slug, edited])
-  useEffect(() => {
-    if (!Object.keys(changes).length) return
-    function warn(e: BeforeUnloadEvent) {
-      e.preventDefault()
-      e.returnValue = true
+  }, [slug, spec, ready, edited])
+  async function logout() {
+    if (edited && dirty && !confirm('Sign out and discard your unsaved edits?')) return
+    setBusy(true)
+    try {
+      await request('/auth/logout', {})
+      try {
+        sessionStorage.removeItem(draftKey)
+        localStorage.setItem('r4335.forms.logout', crypto.randomUUID())
+      } catch {
+        /* Cookies are already cleared. */
+      }
+      location.reload()
+    } catch (e) {
+      fail(message(e))
+      setBusy(false)
     }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [changes])
-
+  }
   function choose(f?: Saved, blank = false, discard = false) {
-    if (
-      !discard &&
-      dirty &&
-      (edited || Object.keys(changes).length) &&
-      !confirm('Replace this draft? Any unpublished edits and connection settings will be lost.')
-    )
-      return
+    if (!discard && dirty && edited && !confirm('Discard the unsaved edits on this form?')) return
     const next = example()
     if (blank)
       Object.assign(next, {
@@ -111,7 +121,6 @@ function Studio() {
       })
     select(f?.slug || '')
     setSpec(f?.form || next)
-    update({})
     go('Build')
     show('')
     fail('')
@@ -121,47 +130,77 @@ function Studio() {
   }
   function openPublish() {
     fail('')
-    if (current && !dirty) {
+    if (current?.published && !dirty) {
       show('shared')
       return
     }
     setPath(
-      current?.slug ||
-        (slugify(spec.title).slice(0, 30).replace(/-$/, '') || 'form') +
-          '-' +
-          crypto.randomUUID().slice(0, 6),
+      current?.published
+        ? current.slug
+        : (slugify(spec.title).slice(0, 30).replace(/-$/, '') || 'form') +
+            '-' +
+            crypto.randomUUID().slice(0, 6),
     )
     show('publish')
   }
-  async function publish() {
+  async function persist(draft: boolean, changes?: Changes) {
+    const valid = validateForm(spec, draft)
+    const result = await request<Omit<Saved, 'form' | 'count'>>(current ? '/' + current.slug : '', {
+      form: valid,
+      slug: draft ? undefined : path,
+      changes,
+      draft,
+    })
+    const entry = { ...result, form: valid, count: current?.count ?? 0 }
+    list((prev) => [entry, ...prev.filter((f) => f.slug !== current?.slug)])
+    select(entry.slug)
+    setSpec(valid)
+    markEdited(false)
+  }
+  async function saveForm(draft = false) {
     setBusy(true)
     fail('')
     try {
-      const valid = validateForm(spec)
-      const result = await request<Pick<Saved, 'channels' | 'slug'>>(current ? '/' + current.slug : '', {
-        form: valid,
-        slug: path,
-        changes,
-      })
-      const entry = { ...result, form: valid, open: current?.open ?? true, count: current?.count ?? 0 }
-      list((prev) => [entry, ...prev.filter((f) => f.slug !== result.slug)])
-      select(entry.slug)
-      setSpec(valid)
-      update({})
-      show('shared')
+      await persist(draft)
+      if (!draft) show('shared')
     } catch (e) {
       fail(message(e))
     } finally {
       setBusy(false)
     }
   }
+  async function saveConnection(changes: Changes) {
+    if (!current) return persist(true, changes)
+    const result = await request<Pick<Saved, 'channels'>>('/' + current.slug + '/connections', { changes })
+    list((prev) => prev.map((f) => (f.slug === current.slug ? { ...f, channels: result.channels } : f)))
+  }
   function close() {
     if (!busy) show('')
   }
+  if (!ready)
+    return (
+      <main class="loading-studio">
+        {connectionError ? (
+          <p class="error">
+            {connectionError}{' '}
+            <button class="link" onClick={getForms}>
+              Retry
+            </button>
+          </p>
+        ) : (
+          <p>Loading your forms...</p>
+        )}
+      </main>
+    )
   const nav = (
     <nav aria-label="Form workspace">
       {tabs.map(([name, Icon]) => (
-        <button key={name} class={tab === name ? 'active' : ''} onClick={() => go(name)}>
+        <button
+          key={name}
+          aria-current={tab === name ? 'page' : undefined}
+          class={tab === name ? 'active' : ''}
+          onClick={() => go(name)}
+        >
           <Icon size={17} />
           {name}
           {name === 'Responses' && !!current?.count && <span class="count">{current.count}</span>}
@@ -177,37 +216,56 @@ function Studio() {
         </a>
         {nav}
         <div class="actions row">
-          <span class="saved row">
-            <CloudCheck size={16} />
-            {Object.keys(changes).length
-              ? 'Pending changes'
-              : !dirty
-                ? 'Published'
-                : saved
-                  ? 'Draft saved'
-                  : 'Local draft'}
-          </span>
+          {!current?.published && dirty ? (
+            <button
+              class="soft draft-save"
+              disabled={busy}
+              aria-label="Save draft"
+              title="Save draft"
+              onClick={() => saveForm(true)}
+            >
+              <Save size={16} />
+              <span>{busy ? 'Saving...' : 'Save draft'}</span>
+            </button>
+          ) : (
+            <span class="saved row">
+              <CloudCheck size={16} />
+              {dirty ? 'Unpublished edits' : current?.published ? 'Published' : 'Draft saved'}
+            </span>
+          )}
           <button class="icon-btn small-preview" aria-label="Preview form" onClick={() => show('preview')}>
             <Eye size={19} />
           </button>
-          <button class="primary" onClick={openPublish}>
-            {current && !dirty ? (
+          <button class="primary" disabled={busy} onClick={openPublish}>
+            {current?.published && !dirty ? (
               <>
                 <Link2 size={17} />
                 Share
               </>
             ) : (
               <>
-                {current ? 'Update' : 'Publish'}
+                {current?.published ? 'Update' : 'Publish'}
                 <ArrowUpRight size={17} />
               </>
             )}
+          </button>
+          <button
+            class="account-button"
+            aria-label="My account"
+            title={user.email}
+            disabled={busy}
+            onClick={() => {
+              fail('')
+              show('account')
+            }}
+          >
+            {(user.name || user.email).slice(0, 1).toUpperCase()}
           </button>
         </div>
       </header>
       <main class="workspace">
         <div class="editor">
-          <div class="editor-content">
+          <fieldset class="editor-content" disabled={busy}>
             <div class="spread toolbar">
               <div class="row">
                 <button
@@ -220,7 +278,7 @@ function Studio() {
                   <FolderOpen size={17} /> My forms <ChevronDown size={14} />
                 </button>
                 <span class={'tag ' + (current?.open ? 'live' : '')}>
-                  {current ? (current.open ? 'Live' : 'Closed') : 'Draft'}
+                  {current?.published ? (current.open ? 'Live' : 'Closed') : 'Draft'}
                 </span>
               </div>
               <button class="link new-form" onClick={() => show('new')}>
@@ -228,6 +286,11 @@ function Studio() {
                 New form
               </button>
             </div>
+            {error && !dialog && (
+              <p class="error" role="alert">
+                {error}
+              </p>
+            )}
             {connectionError && (
               <p class="error" role="alert">
                 {connectionError}{' '}
@@ -246,7 +309,11 @@ function Studio() {
               />
             )}
             {tab === 'Connect' && (
-              <Connect active={current?.channels ?? []} changes={changes} update={update} />
+              <Connect
+                active={current?.channels ?? []}
+                published={!!current?.published}
+                save={saveConnection}
+              />
             )}
             {tab === 'Responses' && (
               <Inbox
@@ -260,7 +327,7 @@ function Studio() {
                 }}
               />
             )}
-          </div>
+          </fieldset>
         </div>
         <aside class="preview glacier">
           <div class="preview-controls spread">
@@ -311,22 +378,44 @@ function Studio() {
           <p class="preview-hint">Preview only · No responses will be saved</p>
         </Modal>
       )}
+      {dialog === 'account' && (
+        <Modal title="My account" close={close}>
+          <div class="identity row">
+            <span class="account-button">{(user.name || user.email).slice(0, 1).toUpperCase()}</span>
+            <div>
+              <b>{user.name}</b>
+              <p>{user.email}</p>
+            </div>
+          </div>
+          <p>
+            Signed in with Google. Saved forms and responses are available on any device with this account.
+          </p>
+          {error && (
+            <p class="error" role="alert">
+              {error}
+            </p>
+          )}
+          <div class="end">
+            <button class="secondary" disabled={busy} onClick={logout}>
+              <LogOut size={16} />
+              Sign out
+            </button>
+          </div>
+        </Modal>
+      )}
       {dialog === 'forms' && (
         <Modal title="My forms" close={close}>
-          <p>
-            Forms published from this browser. Clearing cookies removes your access. Export replies before
-            switching devices.
-          </p>
+          <p>Saved to {user.email}</p>
           {forms.map((f) => (
             <button class="choose" key={f.slug} onClick={() => (f.slug === slug ? close() : choose(f))}>
               <span>
-                {f.form.title}
-                <small>/{f.slug}</small>
+                {f.form.title || 'Untitled form'}
+                <small>{f.published ? '/' + f.slug : 'Private draft'}</small>
               </span>
-              <span>{f.count} replies</span>
+              <span>{f.published ? f.count + ' replies' : 'Draft'}</span>
             </button>
           ))}
-          {!forms.length && <p class="notice">You haven’t published a form in this browser yet.</p>}
+          {!forms.length && <p class="notice">Save a draft or publish a form to see it here.</p>}
           <button class="secondary" onClick={() => show('new')}>
             <Plus size={16} />
             New form
@@ -335,7 +424,7 @@ function Studio() {
       )}
       {dialog === 'new' && (
         <Modal title="New form" close={close}>
-          <p>Start a fresh draft. Only one unpublished draft is saved on this device.</p>
+          <p>Start from scratch or customise a template. Save a draft to keep it in My forms.</p>
           <button class="choose" onClick={() => choose(undefined, true)}>
             <FilePlus2 size={20} />
             Start from scratch
@@ -347,10 +436,10 @@ function Studio() {
         </Modal>
       )}
       {dialog === 'publish' && (
-        <Modal title={current ? 'Update form' : 'Publish form'} close={close}>
+        <Modal title={current?.published ? 'Update form' : 'Publish form'} close={close}>
           <p>
-            Anyone with the link can submit a response. Only this browser can manage the form. Keep its
-            cookies to retain access.
+            Anyone with the link can respond while your form is open. Only your Google account can manage
+            it.
           </p>
           <label>
             Public link
@@ -358,7 +447,7 @@ function Studio() {
               <span>{sharePrefix}</span>
               <input
                 aria-label="Link name"
-                disabled={!!current}
+                disabled={!!current?.published}
                 maxLength={40}
                 value={path}
                 onInput={(e) => setPath(e.currentTarget.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
@@ -367,10 +456,9 @@ function Studio() {
           </label>
           <p class="hint">The link name is fixed after publishing. Use 3–40 letters, numbers or hyphens.</p>
           <div class="notice">
-            Prototype · Up to 200 replies per form. Use test data only. Never request passwords, financial
-            details or sensitive information.
+            Up to 200 responses per form. Never request passwords, financial details or other sensitive
+            information.
           </div>
-          {Object.keys(changes).length > 0 && <p>Publishing will also apply your connection changes.</p>}
           {error && (
             <p class="error" role="alert">
               {error}
@@ -380,14 +468,14 @@ function Studio() {
             <button class="secondary" disabled={busy} onClick={close}>
               Cancel
             </button>
-            <button class="primary" disabled={busy} onClick={publish}>
-              {busy ? 'Saving…' : current ? 'Save changes' : 'Publish form'}
+            <button class="primary" disabled={busy} onClick={() => saveForm()}>
+              {busy ? 'Saving…' : current?.published ? 'Save changes' : 'Publish form'}
               <ArrowUpRight size={16} />
             </button>
           </div>
         </Modal>
       )}
-      {dialog === 'shared' && current && (
+      {dialog === 'shared' && current?.published && (
         <Modal title={current.open ? 'Your form is live' : 'Your form is closed'} close={close}>
           <p class="row">
             <CheckCircle2 size={18} class="connected" />
@@ -427,7 +515,7 @@ render(
   ) : short ? (
     <a href="https://r4335.my/forms/">Open R4335 Forms</a>
   ) : (
-    <Studio />
+    <Auth>{(user) => <Studio user={user} />}</Auth>
   ),
   document.getElementById('app')!,
 )

@@ -117,9 +117,6 @@ dialog.wide {
   height: 41px;
   border-radius: 11px;
 }
-.pending {
-  color: #956109 !important;
-}
 .setup {
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -417,9 +414,6 @@ summary {
   .provider {
     padding: 14px 12px;
     gap: 10px;
-  }
-  .provider small.pending {
-    font-size: 10px;
   }
   .published {
     padding: 18px 12px 40px;

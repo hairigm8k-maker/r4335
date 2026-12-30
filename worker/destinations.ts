@@ -33,7 +33,20 @@ export async function saveDestinations(
   previous: string | null,
   secret: string,
   slug: string,
+  targetSlug = slug,
 ) {
+  check(
+    changes &&
+      typeof changes === 'object' &&
+      !Array.isArray(changes) &&
+      Object.keys(changes).every(
+        (k) =>
+          channels.includes(k as Channel) &&
+          (changes[k as Channel] === null ||
+            (!!changes[k as Channel] && typeof changes[k as Channel] === 'object')),
+      ),
+    'Invalid connection settings.',
+  )
   const config = await unlock(previous, secret, slug)
   for (const name of channels) {
     if (changes[name] === null) delete config[name]
@@ -62,6 +75,24 @@ export async function saveDestinations(
     )
     config.sheets = { sheet, url, key }
   }
+  if (changes.discord) {
+    const value = clean(changes.discord.url, 512, 'your Discord webhook URL')
+    const parts =
+      /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/(?:v10\/)?webhooks\/(\d{15,22})\/([A-Za-z0-9._-]{30,180})(?:\?thread_id=(\d{15,22}))?$/.exec(
+        value,
+      )
+    check(parts, 'Paste the full Discord webhook URL from Server Settings → Integrations → Webhooks.')
+    const [, id, token, thread] = parts
+    config.discord = {
+      url:
+        'https://discord.com/api/webhooks/' +
+        id +
+        '/' +
+        token +
+        '?wait=true' +
+        (thread ? '&thread_id=' + thread : ''),
+    }
+  }
   if (changes.webhook) {
     const value = clean(changes.webhook.url, 1500, 'your webhook URL')
     check(URL.canParse(value), 'Enter a valid webhook URL.')
@@ -79,7 +110,7 @@ export async function saveDestinations(
         !url.username &&
         !url.password &&
         !url.hash,
-      'Use a Zapier, Make, n8n Cloud, Pipedream or Webhook.site receiver.',
+      'Use a Zapier, Make, n8n Cloud, Pipedream or Webhook.site receiver. For Discord use the Discord connection.',
     )
     config.webhook = { url: url.href }
   }
@@ -88,7 +119,7 @@ export async function saveDestinations(
   check(secret, 'Connections are unavailable. Please contact the site owner.')
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const ciphertext = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv, additionalData: encode.encode(slug) },
+    { name: 'AES-GCM', iv, additionalData: encode.encode(targetSlug) },
     await masterKey(secret),
     encode.encode(JSON.stringify(config)),
   )
@@ -105,7 +136,28 @@ async function deliver(name: Channel, config: Connections, title: string, answer
   }
   let url: string
   let body: object = payload
-  if (name === 'telegram') {
+  if (name === 'discord') {
+    url = config.discord!.url
+    // Keep user input out of mentions, link previews and formatting directives.
+    const plain = (value: string) => value.replace(/([\\*_~|`>\[\]])/g, '\\$1')
+    const summary = answer.entries
+      .map((e) => '**' + plain(e.label) + '**\n' + plain(e.value || '—'))
+      .join('\n\n')
+    const description =
+      summary.length > 3950 ? summary.slice(0, 3950) + '\n… Open Responses for the full reply.' : summary
+    body = {
+      allowed_mentions: { parse: [] },
+      embeds: [
+        {
+          title: plain(title),
+          description,
+          color: 0x5865f2,
+          timestamp: payload.submittedAt,
+          footer: { text: 'R4335 Forms · New response' },
+        },
+      ],
+    }
+  } else if (name === 'telegram') {
     const { token, chat } = config.telegram!
     url = 'https://api.telegram.org/bot' + token + '/sendMessage'
     const summary = [title, ...answer.entries.map((e) => e.label + ' · ' + (e.value || '—'))].join('\n\n')

@@ -1,270 +1,367 @@
 import { useState } from 'preact/hooks'
-import { Check, ChevronDown, FileSpreadsheet, LockKeyhole, Send, Webhook } from 'lucide-preact'
+import {
+  Check,
+  CircleCheck,
+  Copy,
+  FileSpreadsheet,
+  LockKeyhole,
+  Plus,
+  Send,
+  Settings2,
+  Webhook,
+} from 'lucide-preact'
 import { channels, type Channel, type Changes } from './model'
-import { provider } from './ui'
+import { Modal, message, provider } from './ui'
+import { script } from './sheets'
 
 const descriptions = {
-  sheets: 'Append each submission to a spreadsheet.',
-  telegram: 'Get a message from your Telegram bot.',
+  sheets: 'Add a row to your spreadsheet.',
+  discord: 'Send a message to a Discord channel.',
+  telegram: 'Get alerts from your Telegram bot.',
   webhook: 'Send JSON to Make, Zapier, n8n and more.',
 }
+const label = (channel: Channel) => (channel === 'discord' ? 'Discord webhook' : provider[channel])
 
-function script(sheet: string, key: string) {
-  const id = sheet.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]{15,})/)?.[1]
-  if (!id) return ''
-  return `function doPost(e) {
-  const data = JSON.parse(e.postData.contents);
-  if (data.key !== '${key}' || data.spreadsheetId !== '${id}') throw Error('Denied');
-  const book = SpreadsheetApp.openById('${id}');
-  const lock = LockService.getScriptLock();
-  lock.waitLock(6000);
-  try {
-    const sheet = book.getSheetByName('R4335 Forms') || book.insertSheet('R4335 Forms');
-    const safe = v => /^[\\s]*[=+@-]/.test(v) ? "'" + v : v;
-    const last = sheet.getLastColumn();
-    const headers = last ? sheet.getRange(1,1,1,last).getDisplayValues()[0] : ['Submitted at', 'Form'];
-    const row = [data.submittedAt, safe(data.title)];
-    const seen = new Set(headers.slice(0, 2));
-    for (const answer of data.answers) {
-      let label = answer.label;
-      for (let i = 2; seen.has(label); i++) label = answer.label + ' (' + i + ')';
-      seen.add(label);
-      if (!headers.includes(label)) headers.push(label);
-      row[headers.indexOf(label)] = safe(answer.value);
+export function DestinationIcon({ channel }: { channel: Channel }) {
+  const Icon = { sheets: FileSpreadsheet, telegram: Send, webhook: Webhook, discord: null }[channel]
+  return (
+    <span class={'field-icon ' + channel} aria-hidden="true">
+      {Icon ? (
+        <Icon size={21} />
+      ) : (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8.7 4 9.5 5.6Q12 5 14.5 5.6L15.3 4Q18 4.5 20 5.8Q23 10 23 17Q20.8 19 17 20L15.6 17.9L17.6 17L17 16.4Q12 19 7 16.4L6.4 17L8.4 17.9L7 20Q3.2 19 1 17Q1 10 4 5.8Q6 4.5 8.7 4Z" />
+          <ellipse cx="8.4" cy="12.4" rx="1.9" ry="2.2" fill="white" />
+          <ellipse cx="15.6" cy="12.4" rx="1.9" ry="2.2" fill="white" />
+        </svg>
+      )}
+    </span>
+  )
+}
+
+type Save = (changes: Changes) => Promise<void>
+
+function Setup({
+  channel,
+  connected,
+  published,
+  save,
+  close,
+  discordConnected,
+}: {
+  channel: Channel
+  discordConnected: boolean
+  connected: boolean
+  published: boolean
+  save: Save
+  close: () => void
+}) {
+  const [url, setUrl] = useState('')
+  const [chat, setChat] = useState('')
+  const [sheet, setSheet] = useState('')
+  const [key] = useState(() => crypto.randomUUID())
+  const [copied, copy] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, fail] = useState('')
+  const discordURL =
+    channel === 'webhook' && /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\//i.test(url.trim())
+  const code = channel === 'sheets' ? script(sheet.trim(), key) : ''
+  async function submit(remove = false) {
+    if (busy) return
+    if (remove && !confirm('Disconnect ' + provider[channel] + '? Future responses will stop going there.'))
+      return
+    fail('')
+    setBusy(true)
+    try {
+      const data =
+        channel === 'telegram' ? { chat, token: url } : channel === 'sheets' ? { sheet, key, url } : { url }
+      if (discordURL && !remove) {
+        if (discordConnected && !confirm('Replace your saved Discord webhook?')) return setBusy(false)
+        await save({ discord: { url } })
+      } else await save({ [channel]: remove ? null : data })
+    } catch (e) {
+      fail(message(e))
+      setBusy(false)
     }
-    const width = sheet.getMaxColumns();
-    if (headers.length > width) sheet.insertColumnsAfter(width, headers.length - width);
-    if (headers.length > last) sheet.getRange(1,1,1,headers.length).setValues([headers.map(safe)]);
-    sheet.appendRow(headers.map((_,i) => row[i] || ''));
-    SpreadsheetApp.flush();
-  } finally {
-    lock.releaseLock();
   }
-  return ContentService.createTextOutput('ok');
-}`
+  const inputs = {
+    telegram: ['Bot token', '123456789:…'],
+    sheets: ['Apps Script URL', 'https://script.google.com/macros/s/…/exec'],
+    discord: ['Discord webhook URL', 'https://discord.com/api/webhooks/…'],
+    webhook: ['HTTPS webhook URL', 'https://hooks.zapier.com/hooks/catch/…'],
+  }
+  return (
+    <Modal
+      title={label(channel)}
+      close={() => {
+        if (!busy) close()
+      }}
+    >
+      <form
+        class="connection-form"
+        autoComplete="off"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
+        <div class="stack setup">
+          {connected && (
+            <div class="current-destination spread">
+              <span class="row">
+                <CircleCheck size={16} />
+                Connected
+              </span>
+              <button type="button" class="link danger" disabled={busy} onClick={() => submit(true)}>
+                Disconnect
+              </button>
+            </div>
+          )}
+          {connected && (
+            <p>Saved credentials are hidden. Enter new details below to replace this connection.</p>
+          )}
+          {channel === 'discord' && (
+            <p>
+              In Discord, open <b>Server Settings → Integrations → Webhooks</b>. Choose the channel, then
+              select <b>Copy Webhook URL</b>.
+            </p>
+          )}
+          {channel === 'telegram' && (
+            <p>
+              Create a bot with <b>@BotFather</b> and start a chat with it or add it to your group.
+            </p>
+          )}
+          {channel === 'sheets' && (
+            <>
+              <p>Choose a spreadsheet you own. The script below grants permission to add rows.</p>
+              <label>
+                Google Sheets link
+                <input
+                  type="url"
+                  required
+                  placeholder="https://docs.google.com/spreadsheets/d/…"
+                  value={sheet}
+                  onInput={(e) => {
+                    copy(false)
+                    setSheet(e.currentTarget.value)
+                  }}
+                />
+              </label>
+              {code && (
+                <>
+                  <p>
+                    1. Open <b>Extensions → Apps Script</b> in the sheet. Paste this private script into a
+                    new file.
+                  </p>
+                  <details>
+                    <summary>View private script</summary>
+                    <textarea
+                      rows={5}
+                      readOnly
+                      value={code}
+                      aria-label="Apps Script"
+                      onFocus={(e) => e.currentTarget.select()}
+                    />
+                  </details>
+                  <button
+                    class="secondary"
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(code)
+                        copy(true)
+                        fail('')
+                      } catch {
+                        fail('Open View private script and copy the code manually.')
+                      }
+                    }}
+                  >
+                    <Copy size={16} />
+                    {copied ? 'Copied' : 'Copy private script'}
+                  </button>
+                  <p>
+                    2. Select <b>Deploy → New deployment → Web app</b>. Run as yourself with access for{' '}
+                    <b>Anyone</b>. The script checks a private key before writing.
+                  </p>
+                  <p>
+                    3. Authorize the script and paste its web app URL here. Keep this window open until you
+                    save.
+                  </p>
+                </>
+              )}
+            </>
+          )}
+          {channel === 'webhook' && (
+            <p>
+              Accepts Zapier, Make, n8n Cloud, Pipedream and Webhook.site URLs. Discord URLs are saved under{' '}
+              <b>Discord webhook</b>.
+            </p>
+          )}
+          <label>
+            {inputs[channel][0]}
+            <input
+              type="password"
+              required
+              autoComplete="off"
+              spellcheck={false}
+              placeholder={inputs[channel][1]}
+              value={url}
+              onInput={(e) => setUrl(e.currentTarget.value)}
+            />
+          </label>
+          {discordURL && (
+            <p class="notice">
+              This URL will {discordConnected ? 'replace' : 'create'} the Discord connection. Your other
+              webhooks will stay unchanged.
+            </p>
+          )}
+          {channel === 'telegram' && (
+            <label>
+              Chat ID
+              <input
+                required
+                placeholder="-1001234567890 or @channel"
+                value={chat}
+                onInput={(e) => setChat(e.currentTarget.value)}
+              />
+            </label>
+          )}
+          {channel === 'webhook' && (
+            <details>
+              <summary>Example JSON</summary>
+              <pre>
+                {JSON.stringify(
+                  {
+                    id: '…',
+                    title: 'Event',
+                    submittedAt: '2026-01-01T12:00:00Z',
+                    answers: [{ label: 'Name', value: 'Alex' }],
+                  },
+                  null,
+                  2,
+                )}
+              </pre>
+            </details>
+          )}
+          <p class="hint row">
+            <LockKeyhole size={15} />
+            {published
+              ? 'Applies to new responses as soon as you save.'
+              : 'Saved to a private draft. Delivery starts after publishing.'}
+          </p>
+        </div>
+        <div class="save-area">
+          {error && (
+            <p class="error" role="alert">
+              {error}
+            </p>
+          )}
+          <div class="end">
+            <button class="secondary" type="button" disabled={busy} onClick={close}>
+              Cancel
+            </button>
+            <button class="primary" type="submit" disabled={busy}>
+              <Check size={17} />
+              {busy ? 'Saving…' : 'Save connection'}
+            </button>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  )
 }
 
 export function Connect({
   active,
-  changes,
-  update,
+  published,
+  save,
 }: {
   active: Channel[]
-  changes: Changes
-  update: (v: Changes) => void
+  published: boolean
+  save: Save
 }) {
   const [open, setOpen] = useState<Channel>()
-  const [copied, copy] = useState(false)
-  const tg = changes.telegram
-  const sheets = changes.sheets
-  const code = sheets ? script(sheets.sheet, sheets.key) : ''
-  function clear(k: Channel) {
-    const next = { ...changes }
-    delete next[k]
-    update(next)
-  }
-  function configure(k: Channel) {
-    if (k === 'sheets') update({ ...changes, sheets: { sheet: '', key: crypto.randomUUID(), url: '' } })
-    if (k === 'telegram') update({ ...changes, telegram: { chat: '', token: '' } })
-    if (k === 'webhook') update({ ...changes, webhook: { url: '' } })
-    copy(false)
-  }
+  const [status, notify] = useState('')
   return (
     <div class="connections">
-      <h1>Connections</h1>
-      <p>Every reply is saved in Responses. Choose where else to send new submissions.</p>
+      <div class="spread">
+        <h1>Connections</h1>
+        <span class="total">
+          {active.length} of {channels.length} connected
+        </span>
+      </div>
+      <p>Every submission stays in Responses. Pick where else to send it.</p>
+      {status && (
+        <div class="saved-connection row" role="status">
+          <CircleCheck size={17} />
+          {status}
+        </div>
+      )}
       {channels.map((k) => {
-        const activeNow = active.includes(k)
-        const editing = changes[k]
-        const Icon = { telegram: Send, sheets: FileSpreadsheet, webhook: Webhook }[k]
+        const connected = active.includes(k)
         return (
-          <section key={k} class={'connection field-box ' + (open === k ? 'editing' : '')}>
-            <button
-              class="provider"
-              aria-expanded={open === k}
-              onClick={() => setOpen(open === k ? undefined : k)}
-            >
-              <span class={'field-icon ' + k}>
-                <Icon size={21} />
-              </span>
-              <span>
-                <b>{provider[k]}</b>
+          <button
+            key={k}
+            class={'provider connection field-box' + (connected ? ' enabled' : '')}
+            aria-label={(connected ? 'Manage ' : 'Connect ') + label(k)}
+            onClick={() => {
+              notify('')
+              setOpen(k)
+            }}
+          >
+            <DestinationIcon channel={k} />
+            <span>
+              <b>{label(k)}</b>
+              {connected ? (
+                <small class="connected">
+                  <Check size={14} />
+                  Connected
+                </small>
+              ) : (
                 <small>{descriptions[k]}</small>
-              </span>
-              {editing !== undefined ? (
-                <small class="pending">{editing ? 'Pending' : 'Removing'}</small>
-              ) : activeNow ? (
-                <Check class="connected" size={18} />
-              ) : null}
-              <ChevronDown size={17} />
-            </button>
-            {open === k && (
-              <div class="stack setup">
-                {editing === undefined && (
-                  <>
-                    {activeNow && <p class="success">Connected. Saved credentials are hidden.</p>}
-                    <button class="secondary" onClick={() => configure(k)}>
-                      {activeNow ? 'Replace connection' : 'Set up ' + provider[k]}
-                    </button>
-                    {activeNow && (
-                      <button class="link danger" onClick={() => update({ ...changes, [k]: null })}>
-                        Disconnect
-                      </button>
-                    )}
-                  </>
-                )}
-                {k === 'sheets' && sheets && (
-                  <>
-                    <label>
-                      Google Sheets link
-                      <input
-                        type="url"
-                        placeholder="https://docs.google.com/spreadsheets/d/…"
-                        value={sheets.sheet}
-                        onInput={(e) => {
-                          copy(false)
-                          update({ ...changes, sheets: { ...sheets, sheet: e.currentTarget.value } })
-                        }}
-                      />
-                    </label>
-                    <p>Use a sheet you own. A link alone does not grant write access.</p>
-                    {code && (
-                      <>
-                        <p>
-                          1. In your sheet, open <b>Extensions → Apps Script</b>. Paste this private script
-                          into a new file.
-                        </p>
-                        <textarea
-                          rows={5}
-                          readOnly
-                          value={code}
-                          aria-label="Apps Script"
-                          onFocus={(e) => e.currentTarget.select()}
-                        />
-                        <button
-                          class="secondary"
-                          onClick={async () => {
-                            try {
-                              await navigator.clipboard.writeText(code)
-                              copy(true)
-                            } catch {
-                              copy(false)
-                            }
-                          }}
-                        >
-                          {copied ? 'Copied' : 'Copy private script'}
-                        </button>
-                        <p>
-                          2. Select <b>Deploy → New deployment → Web app</b>. Run as yourself and give
-                          access to <b>Anyone</b>. The script checks a private key before writing.
-                        </p>
-                        <p>
-                          3. Authorize it, paste the web app URL below and publish your changes. Keep this
-                          tab open until then.
-                        </p>
-                      </>
-                    )}
-                    <label>
-                      Apps Script URL
-                      <input
-                        type="password"
-                        autoComplete="off"
-                        value={sheets.url}
-                        placeholder="https://script.google.com/macros/s/…/exec"
-                        onInput={(e) =>
-                          update({ ...changes, sheets: { ...sheets, url: e.currentTarget.value } })
-                        }
-                      />
-                    </label>
-                  </>
-                )}
-                {k === 'telegram' && tg && (
-                  <>
-                    <p>
-                      Create a bot with <b>@BotFather</b>, then start a conversation with it or add it to
-                      your group. Use the destination chat ID, not the bot ID.
-                    </p>
-                    <label>
-                      Bot token
-                      <input
-                        autoComplete="off"
-                        type="password"
-                        placeholder="123456789:…"
-                        value={tg.token}
-                        onInput={(e) =>
-                          update({ ...changes, telegram: { ...tg, token: e.currentTarget.value } })
-                        }
-                      />
-                    </label>
-                    <label>
-                      Chat ID
-                      <input
-                        placeholder="e.g. -1001234567890 or @channel"
-                        value={tg.chat}
-                        onInput={(e) =>
-                          update({ ...changes, telegram: { ...tg, chat: e.currentTarget.value } })
-                        }
-                      />
-                    </label>
-                  </>
-                )}
-                {k === 'webhook' && changes.webhook && (
-                  <>
-                    <label>
-                      HTTPS webhook URL
-                      <input
-                        type="password"
-                        autoComplete="off"
-                        placeholder="https://hooks.zapier.com/hooks/catch/…"
-                        value={changes.webhook.url}
-                        onInput={(e) => update({ ...changes, webhook: { url: e.currentTarget.value } })}
-                      />
-                    </label>
-                    <p>
-                      Supports Zapier, Make, n8n Cloud, Pipedream and Webhook.site. Each POST contains the
-                      form title, response ID, submission time and an array of answers.
-                    </p>
-                    <details>
-                      <summary>Example JSON</summary>
-                      <pre>
-                        {JSON.stringify(
-                          {
-                            id: '…',
-                            title: 'Event',
-                            submittedAt: '2026-01-01T12:00:00Z',
-                            answers: [{ label: 'Name', value: 'Alex' }],
-                          },
-                          null,
-                          2,
-                        )}
-                      </pre>
-                    </details>
-                  </>
-                )}
-                {editing !== undefined && (
-                  <>
-                    <p>
-                      {editing
-                        ? 'Publish to apply this connection. Only use destinations you control.'
-                        : 'Publish to stop sending new replies to this destination.'}
-                    </p>
-                    <button class="link" onClick={() => clear(k)}>
-                      Discard connection change
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </section>
+              )}
+            </span>
+            <span class="soft row">
+              {connected ? (
+                <>
+                  <Settings2 size={15} />
+                  Manage
+                </>
+              ) : (
+                <>
+                  <Plus size={15} />
+                  Connect
+                </>
+              )}
+            </span>
+          </button>
         )
       })}
       <div class="notice row">
-        <LockKeyhole size={18} />
-        <span>
-          Credentials are encrypted on publish. Unsaved connections stay in this tab and are cleared on
-          reload.
-        </span>
+        <LockKeyhole size={17} />
+        Credentials are encrypted when saved. Only connect destinations you control.
       </div>
+      {open && (
+        <Setup
+          channel={open}
+          discordConnected={active.includes('discord')}
+          connected={active.includes(open)}
+          published={published}
+          close={() => setOpen(undefined)}
+          save={async (changes) => {
+            await save(changes)
+            notify(
+              provider[changes.discord ? 'discord' : open] +
+                (changes[open] === null
+                  ? ' disconnected.'
+                  : published
+                    ? ' saved. New replies will be forwarded.'
+                    : ' saved to draft. Publish to start receiving replies.'),
+            )
+            setOpen(undefined)
+          }}
+        />
+      )}
     </div>
   )
 }

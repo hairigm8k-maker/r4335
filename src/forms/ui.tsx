@@ -13,12 +13,18 @@ import {
 
 export const provider: Record<Channel, string> = {
   sheets: 'Google Sheets',
+  discord: 'Discord',
   telegram: 'Telegram',
   webhook: 'Webhook',
 }
 export const message = (err: unknown) => (err instanceof Error ? err.message : 'Please try again.')
 export const isLocal = !['www.r4335.my', 'r4335.my', 'forms.r4335.my'].includes(location.hostname)
 export const sharePrefix = isLocal ? location.origin + '/forms/' : 'https://forms.r4335.my/'
+
+let account = ''
+export function setAccount(id: string) {
+  account = id
+}
 
 export async function request<T>(
   path = '',
@@ -27,12 +33,16 @@ export async function request<T>(
 ): Promise<T> {
   const response = await fetch('/api/forms' + path, {
     method,
-    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    headers: {
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(account ? { 'X-Forms-Account': account } : {}),
+    },
     body: JSON.stringify(body),
   })
   if (!response.headers.get('content-type')?.includes('application/json'))
     throw new Error('Could not reach the form service. Please try again.')
   const data = await response.json()
+  if (response.status === 401 && account) window.dispatchEvent(new Event('forms-sign-out'))
   if (!response.ok) throw new Error(data.error || 'Could not save your changes.')
   return data
 }
@@ -71,7 +81,10 @@ export function Modal({
     <dialog
       class={wide ? 'wide' : ''}
       ref={ref}
-      onCancel={close}
+      onCancel={(event) => {
+        event.preventDefault()
+        close()
+      }}
       aria-label={title}
       onClick={(e) => {
         if (e.target === e.currentTarget) close()
@@ -120,7 +133,7 @@ export function Share({ slug }: { slug: string }) {
 }
 
 // Curved layers keep the header artwork sharp at both preview sizes.
-function Cover() {
+export function Cover() {
   return (
     <div class="art">
       <svg viewBox="0 0 560 126" preserveAspectRatio="none" aria-hidden="true">

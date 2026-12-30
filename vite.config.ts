@@ -29,7 +29,10 @@ function formsServer(): Plugin {
         const body = req.method === 'POST' ? Readable.toWeb(req) : undefined
         const request = new Request(url, { method: req.method, headers: req.headers, body, duplex: 'half' })
         const reply = await worker.fetch(request, env, ctx)
-        res.writeHead(reply.status, Object.fromEntries(reply.headers))
+        res.writeHead(reply.status, {
+          ...Object.fromEntries(reply.headers),
+          'set-cookie': reply.headers.getSetCookie(),
+        })
         res.end(await reply.text())
       } catch {
         res.writeHead(500, { 'Content-Type': 'application/json' })

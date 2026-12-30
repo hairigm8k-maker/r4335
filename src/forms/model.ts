@@ -11,11 +11,19 @@ export const types = {
 }
 export type Kind = keyof typeof types
 export const colors = ['#255bea', '#7741cd', '#be3069', '#bd4b12', '#007964', '#1b2941']
-export const channels = ['sheets', 'telegram', 'webhook'] as const
+export const channels = ['sheets', 'discord', 'telegram', 'webhook'] as const
+export type Profile = { id: string; name: string; email: string }
+export type Session = {
+  user: Profile | null
+  clientId?: string | null
+  nonce?: string
+  hasLegacy?: boolean
+}
 export type Channel = (typeof channels)[number]
 export type Settings = {
   sheets: { sheet: string; url: string; key: string }
   telegram: { token: string; chat: string }
+  discord: { url: string }
   webhook: { url: string }
 }
 export type Changes = Partial<{ [K in Channel]: Settings[K] | null }>
@@ -29,7 +37,14 @@ export type FormSpec = {
   button: string
   thanks: string
 }
-export type Saved = { slug: string; form: FormSpec; open: boolean; channels: Channel[]; count: number }
+export type Saved = {
+  slug: string
+  form: FormSpec
+  open: boolean
+  published: boolean
+  channels: Channel[]
+  count: number
+}
 export type PublicForm = Pick<Saved, 'form' | 'open' | 'channels'>
 export type Entry = { label: string; value: string }
 export type Delivery = Partial<Record<Channel, 'Pending' | 'Sent' | 'Failed'>>
@@ -65,30 +80,35 @@ export function clean(value: unknown, max: number, name: string, optional = fals
   return value.trim()
 }
 
-export function validateForm(input: FormSpec): FormSpec {
+export function validateForm(input: FormSpec, draft = false): FormSpec {
   check(
-    input && Array.isArray(input.fields) && input.fields.length > 0 && input.fields.length <= 24,
+    input && Array.isArray(input.fields) && (draft || input.fields.length > 0) && input.fields.length <= 24,
     'Add 1 to 24 fields.',
   )
   check(colors.includes(input.color), 'Choose a theme colour.')
   const seen = new Set<string>()
-  const title = clean(input.title, 90, 'the title')
+  const title = clean(input.title, 90, 'the title', draft)
   const description = clean(input.description, 360, 'the description', true)
   const fields = input.fields.map((f) => {
     check(
-      f && Object.hasOwn(types, f.kind) && /^[a-z0-9-]{1,48}$/.test(f.id) && !seen.has(f.id),
+      f &&
+        typeof f.kind === 'string' &&
+        typeof f.id === 'string' &&
+        Object.hasOwn(types, f.kind) &&
+        /^[a-z0-9-]{1,48}$/.test(f.id) &&
+        !seen.has(f.id),
       'Invalid field.',
     )
     seen.add(f.id)
-    const label = clean(f.label, 100, 'the field label')
+    const label = clean(f.label, 100, 'the field label', draft)
     let options: string[] = []
     if (hasOptions(f.kind)) {
       check(
         Array.isArray(f.options) && f.options.length >= 2 && f.options.length <= 20,
         'Add 2 to 20 choices for ' + label + '.',
       )
-      options = f.options.map((o) => clean(o, 80, 'the choices for ' + label))
-      check(new Set(options).size === options.length, 'Choices must be unique for ' + label + '.')
+      options = f.options.map((o) => clean(o, 80, 'the choices for ' + label, draft))
+      check(draft || new Set(options).size === options.length, 'Choices must be unique for ' + label + '.')
     }
     return { id: f.id, kind: f.kind, label, required: f.required === true, options }
   })
@@ -104,8 +124,8 @@ export function validateForm(input: FormSpec): FormSpec {
     fields,
     color: input.color,
     cover: input.cover === true,
-    button: clean(input.button, 32, 'button text'),
-    thanks: clean(input.thanks, 250, 'the thank you message'),
+    button: clean(input.button, 32, 'button text', draft),
+    thanks: clean(input.thanks, 250, 'the thank you message', draft),
   }
 }
 

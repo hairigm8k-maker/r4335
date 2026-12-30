@@ -8,11 +8,13 @@ import {
   type Channel,
   type FormSpec,
 } from '../src/forms/model.ts'
+import { auth, session, json } from './auth.ts'
 import { dispatch, saveDestinations } from './destinations.ts'
 
 export interface Env {
   DB: D1Database
   ASSETS: Fetcher
+  GOOGLE_CLIENT_ID?: string
   FORMS_KEY: string
   FORM_LIMIT: RateLimit
 }
@@ -24,14 +26,10 @@ interface Row {
   channels: string
   destinations: string | null
   open: number
+  published: number
+  updated: number
 }
 
-function json(data: unknown, status = 200, headers: Record<string, string> = {}) {
-  return Response.json(data, {
-    status,
-    headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', ...headers },
-  })
-}
 const missing = () => json({ error: 'Form not found.' }, 404)
 
 async function parseBody(req: Request) {
@@ -57,9 +55,12 @@ async function parseBody(req: Request) {
 }
 
 async function api(req: Request, env: Env, ctx: ExecutionContext, url: URL) {
-  const match = /^\/api\/forms(?:\/([a-z0-9-]{1,48})(?:\/(answers|status))?)?$/.exec(url.pathname)
-  if (!match) return missing()
-  const [, slug, action] = match
+  const match = /^\/api\/forms(?:\/([a-z0-9-]{1,48})(?:\/(answers|status|connections))?)?$/.exec(
+    url.pathname,
+  )
+  const account = /^\/api\/forms\/auth\/(session|google|logout)$/.exec(url.pathname)
+  if (!match && !account) return missing()
+  const [, slug, action] = match ?? []
   const db = env.DB
   const method = req.method
   if (method !== 'GET') {
@@ -69,23 +70,23 @@ async function api(req: Request, env: Env, ctx: ExecutionContext, url: URL) {
     const allowed = await env.FORM_LIMIT.limit({ key: (action === 'answers' ? 'submit:' : 'manage:') + ip })
     if (!allowed.success) return json({ error: 'Too many requests. Try again in a minute.' }, 429)
   }
-  const secure = url.protocol === 'https:'
-  const cookieName = secure ? '__Host-form_owner' : 'form_owner'
-  const token = req.headers
-    .get('Cookie')
-    ?.split('; ')
-    .find((x) => x.startsWith(cookieName + '='))
-    ?.slice(cookieName.length + 1)
-  const known = token && /^[a-f0-9-]{36}$/.test(token)
-  const key = known ? token : crypto.randomUUID()
-  const owner = Array.from(
-    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))),
-    (n) => n.toString(16).padStart(2, '0'),
-  ).join('')
+  const creatorHost = ['r4335.my', 'localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  if (account) {
+    if (!creatorHost) return missing()
+    const body = method === 'POST' && account[1] === 'google' ? await parseBody(req) : undefined
+    return auth(req, env, account[1], body)
+  }
+  const publicRead = !!slug && !action && method === 'GET'
+  const submit = action === 'answers' && method === 'POST'
+  const user = creatorHost && !publicRead && !submit ? await session(req, env) : null
+  if (!publicRead && !submit && !user) return json({ error: 'Sign in with Google to manage forms.' }, 401)
+  if (user && req.headers.get('X-Forms-Account') !== user.id)
+    return json({ error: 'Your account changed. Please reload.' }, 401)
+  const owner = user?.id
   if (!slug && method === 'GET') {
     const { results } = await db
       .prepare(
-        `SELECT slug,form,open,channels,(SELECT count(*) FROM answers a WHERE a.slug=f.slug) AS count
+        `SELECT slug,form,open,published,channels,(SELECT count(*) FROM answers a WHERE a.slug=f.slug) AS count
       FROM forms f WHERE owner=? ORDER BY updated DESC`,
       )
       .bind(owner)
@@ -93,20 +94,15 @@ async function api(req: Request, env: Env, ctx: ExecutionContext, url: URL) {
     const forms = results.map((row) => ({
       ...row,
       open: !!row.open,
+      published: !!row.published,
       form: JSON.parse(row.form),
       channels: JSON.parse(row.channels),
     }))
-    const cookie =
-      cookieName +
-      '=' +
-      key +
-      '; Max-Age=31536000; Path=/; HttpOnly; SameSite=Strict' +
-      (secure ? '; Secure' : '')
-    return json(forms, 200, { 'Set-Cookie': cookie })
+    return json(forms)
   }
 
   const row = slug ? await db.prepare('SELECT * FROM forms WHERE slug=?').bind(slug).first<Row>() : null
-  if (slug && !row) return missing()
+  if (slug && (!row || (!row.published && (publicRead || submit)))) return missing()
   if (row && !action && method === 'GET') {
     if (!row.open) return json({ error: 'This form is closed.' }, 410)
     return json({ form: JSON.parse(row.form), open: true, channels: JSON.parse(row.channels) })
@@ -146,8 +142,8 @@ async function api(req: Request, env: Env, ctx: ExecutionContext, url: URL) {
       ctx.waitUntil(dispatch(db, slug, spec.title, row.destinations, env.FORMS_KEY, answer))
     return json({ ok: true }, 201)
   }
-  if (!known) return json({ error: 'Enable cookies and reload the editor to manage your forms.' }, 403)
   if (row && row.owner !== owner) return missing()
+  if (!owner) return missing()
   if (action === 'answers' && method === 'GET') {
     const { results } = await db
       .prepare('SELECT id,created,entries,deliveries FROM answers WHERE slug=? ORDER BY created DESC')
@@ -164,6 +160,7 @@ async function api(req: Request, env: Env, ctx: ExecutionContext, url: URL) {
   if (method !== 'POST' || action === 'answers') return json({ error: 'Method not allowed.' }, 405)
   const data = await parseBody(req)
   if (action === 'status') {
+    check(row?.published, 'Publish the form first.')
     check(typeof data?.open === 'boolean', 'Choose whether the form is open.')
     await db
       .prepare('UPDATE forms SET open=? WHERE slug=? AND owner=?')
@@ -171,8 +168,23 @@ async function api(req: Request, env: Env, ctx: ExecutionContext, url: URL) {
       .run()
     return json({ ok: true })
   }
-  const form = validateForm(data?.form)
-  const name = slug || data.slug
+  if (row && action === 'connections') {
+    check(data?.changes && Object.keys(data.changes).length === 1, 'Save one connection at a time.')
+    const { enabled, encoded } = await saveDestinations(data.changes, row.destinations, env.FORMS_KEY, slug)
+    const result = await db
+      .prepare(
+        'UPDATE forms SET destinations=?,channels=?,updated=? WHERE slug=? AND owner=? AND updated=?',
+      )
+      .bind(encoded, JSON.stringify(enabled), Date.now(), slug, owner, row.updated)
+      .run()
+    if (!result.meta.changes)
+      return json({ error: 'This form changed in another tab. Reload before saving.' }, 409)
+    return json({ channels: enabled })
+  }
+  const draft = data?.draft === true
+  check(!draft || !row?.published, 'A published form cannot be changed back to a draft.')
+  const form = validateForm(data?.form, draft)
+  const name = row?.published ? slug : draft ? slug || crypto.randomUUID() : data.slug
   check(
     typeof name === 'string' &&
       name.length >= 3 &&
@@ -203,21 +215,27 @@ async function api(req: Request, env: Env, ctx: ExecutionContext, url: URL) {
     changes,
     row?.destinations ?? null,
     env.FORMS_KEY,
+    row?.slug ?? name,
     name,
   )
   const args = [JSON.stringify(form), encoded, JSON.stringify(enabled), Date.now(), name, owner]
+  const published = draft ? 0 : 1
+  const open = row?.published ? row.open : published
   if (row) {
-    await db
-      .prepare('UPDATE forms SET form=?, destinations=?, channels=?, updated=? WHERE slug=? AND owner=?')
-      .bind(...args)
+    const result = await db
+      .prepare(
+        'UPDATE OR IGNORE forms SET form=?, destinations=?, channels=?, updated=?, slug=?, published=?, open=? WHERE slug=? AND owner=? AND updated=?',
+      )
+      .bind(...args.slice(0, 5), published, open, slug, owner, row.updated)
       .run()
+    if (!result.meta.changes)
+      return json({ error: 'Link name unavailable or this form was changed elsewhere.' }, 409)
   } else {
     const result = await db
       .prepare(
-        `INSERT INTO forms(form,destinations,channels,updated,slug,owner)
-      SELECT ?,?,?,?,?,? WHERE (SELECT count(*) FROM forms WHERE owner=?) < 20 ON CONFLICT(slug) DO NOTHING`,
+        'INSERT INTO forms(form,destinations,channels,updated,slug,owner,published,open) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM forms WHERE owner=?) < 20 ON CONFLICT(slug) DO NOTHING',
       )
-      .bind(...args, owner)
+      .bind(...args, published, open, owner)
       .run()
     if (!result.meta.changes)
       return json(
@@ -225,7 +243,7 @@ async function api(req: Request, env: Env, ctx: ExecutionContext, url: URL) {
         409,
       )
   }
-  return json({ slug: name, channels: enabled }, row ? 200 : 201)
+  return json({ slug: name, channels: enabled, open: !!open, published: !!published }, row ? 200 : 201)
 }
 
 export default {
@@ -238,8 +256,10 @@ export default {
       url.protocol = 'https:'
       return Response.redirect(url.href, 308)
     }
-    if ((share && pathname === '/') ||
-        ((share || hostname === 'www.r4335.my') && (pathname === '/forms' || pathname === '/forms/')))
+    if (
+      (share && pathname === '/') ||
+      ((share || hostname === 'www.r4335.my') && (pathname === '/forms' || pathname === '/forms/'))
+    )
       return Response.redirect('https://r4335.my/forms/', 302)
     // Only explicitly attached form domains reach this Worker. Never provision
     // arbitrary DNS records or grant the application access to the zone.
@@ -258,12 +278,25 @@ export default {
     if (publicPath || pathname === '/forms/' || pathname === '/forms') {
       const html = await env.ASSETS.fetch(new URL('/forms/', url))
       const headers = new Headers(html.headers)
+      const google = publicPath ? '' : ' https://accounts.google.com/gsi/'
       headers.set(
         'Content-Security-Policy',
-        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        [
+          "default-src 'self'",
+          "img-src 'self' data:",
+          "style-src 'self' 'unsafe-inline'" + google,
+          "script-src 'self' https://static.cloudflareinsights.com" + google,
+          "connect-src 'self' https://cloudflareinsights.com" + google,
+          publicPath ? "frame-src 'none'" : 'frame-src https://accounts.google.com/gsi/',
+          "frame-ancestors 'none'",
+          "base-uri 'none'",
+          "form-action 'self'",
+        ].join('; '),
       )
+      headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
+      headers.set('Cache-Control', 'private, no-store')
       headers.set('X-Robots-Tag', 'noindex, nofollow')
-      headers.set('Referrer-Policy', 'no-referrer')
+      headers.set('Referrer-Policy', publicPath ? 'no-referrer' : 'strict-origin-when-cross-origin')
       return new Response(html.body, { status: html.status, headers })
     }
     return env.ASSETS.fetch(req)

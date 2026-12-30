@@ -2,14 +2,17 @@
 
 ## R4335 Forms
 
-Buka [pembina borang](https://r4335.my/forms) atau `http://localhost:5173/forms` ketika menjalankan `npm run dev`. Halaman utama kekal berasingan. Prototaip ini menggunakan Preact, TypeScript, Cloudflare Workers dan D1. Gunakan data ujian sahaja.
+Buka [R4335 Forms](https://r4335.my/forms/) dan log masuk dengan akaun Google untuk mencipta atau mengurus borang. Penerima boleh menjawab melalui pautan tanpa log masuk. Halaman utama kekal berasingan.
 
-1. Pilih **New form** atau sunting contoh **Event registration** dalam tab **Build**. Klik setiap medan untuk menukar label, jenis, pilihan dan status wajib. Seret untuk menyusun atau gunakan butang anak panah.
-2. Dalam **Connect**, pilih destinasi tambahan jika perlu. Untuk Google Sheets, gunakan pautan helaian sendiri dan pasang skrip persendirian yang dijana dalam editor. Untuk Telegram, masukkan token bot dan ID sembang. Webhook menerima pautan HTTPS daripada Make, Zapier, n8n Cloud, Pipedream dan Webhook.site.
-3. Klik **Publish**, pilih nama pautan dan salin alamat. Borang dalam talian berkongsi subdomain `forms.r4335.my` dan mempunyai laluan unik. Pautan pembangunan tempatan hanya untuk ujian tempatan.
-4. Semak **Responses** untuk melihat jawapan, status penghantaran, mengeksport CSV atau menutup borang. Respons disimpan sebelum penghantaran ke destinasi lain. Penghantaran yang gagal tidak dicuba semula secara automatik.
+1. Pilih **New form** atau sunting contoh **Event registration** dalam **Build**. Susun medan dengan menyeret atau menggunakan anak panah. Tekan **Save draft** untuk menyimpan draf peribadi dalam akaun Google yang sedang digunakan.
+2. Dalam **Connect**, pilih destinasi, isi butiran dan tekan **Save connection**. Jika borang masih baharu, draf peribadi akan dicipta. Untuk borang yang telah diterbitkan, sambungan berkuat kuasa bagi respons seterusnya tanpa menerbitkan suntingan medan. Gunakan **Manage** untuk menggantikan sambungan atau **Disconnect** untuk memutuskannya.
+   - **Discord webhook** menerima URL yang disalin daripada **Server Settings → Integrations → Webhooks**. URL Discord yang dimasukkan dalam **Webhook** turut disimpan sebagai sambungan Discord. Hanya satu destinasi setiap jenis bagi setiap borang.
+   - **Google Sheets** memerlukan pautan helaian serta URL Apps Script. Pasang skrip peribadi yang dijana dalam editor untuk membenarkan penulisan.
+   - **Telegram** menggunakan token bot dan ID sembang. **Webhook** turut menerima URL HTTPS daripada Make, Zapier, n8n Cloud, Pipedream dan Webhook.site.
+3. Tekan **Publish**, pilih nama pautan dan salin alamat. Pautan produksi menggunakan subdomain `forms.r4335.my` dan laluan unik. Pautan tempatan hanya untuk ujian tempatan.
+4. Semak **Responses** untuk melihat jawapan dan status penghantaran, mengeksport CSV, menutup atau memadam borang. Status **Connected** bermaksud tetapan telah disimpan. Penghantaran sebenar berlaku selepas respons diterima dan disimpan. Kegagalan penghantaran tidak dicuba semula secara automatik.
 
-**Had prototaip.** Satu draf disimpan dalam pelayar. Akses mengurus borang bergantung pada kuki pemilik dalam pelayar asal. Tiada pemulihan akaun jika kuki dibuang. Had semasa ialah 20 borang setiap pemilik, 24 medan dan 200 respons setiap borang. Memadam borang turut memadam respons dalam D1. Salinan yang telah dihantar ke pihak ketiga perlu diurus di platform berkenaan.
+Had semasa ialah 20 borang termasuk draf bagi setiap akaun, 24 medan dan 200 respons setiap borang. Memadam borang turut memadam respons dan sambungan dalam D1. Urus salinan yang telah dihantar ke pihak ketiga di platform berkenaan.
 
 Jalankan `npm test` untuk ujian tanpa penghantaran ke perkhidmatan luar. Rujuk [persediaan Forms](CLOUDFLARE.md#r4335-forms) untuk hos dan pangkalan data.
 

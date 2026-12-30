@@ -43,7 +43,7 @@ export function Inbox({
   const [busy, setBusy] = useState(false)
   const [deleting, confirm] = useState(false)
   async function load() {
-    if (!current) return
+    if (!current?.published) return
     setError('')
     setBusy(true)
     try {
@@ -82,7 +82,7 @@ export function Inbox({
     <div class="inbox">
       <div class="spread">
         <h1>Responses</h1>
-        {current && (
+        {current?.published && (
           <div class="row">
             <button
               class="icon-btn"
@@ -104,7 +104,7 @@ export function Inbox({
           </div>
         )}
       </div>
-      {current && (
+      {current?.published && (
         <>
           <div class="spread">
             <p>
@@ -123,7 +123,7 @@ export function Inbox({
           <Tray size={32} />
           <h3>No responses yet</h3>
           <p>
-            {current
+            {current?.published
               ? 'Share the link, then refresh to see new replies.'
               : 'Publish this form to start collecting responses.'}
           </p>
