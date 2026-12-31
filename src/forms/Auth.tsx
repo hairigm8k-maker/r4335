@@ -1,9 +1,8 @@
 import { type ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { ArrowUpRight, Check, CircleCheck, Inbox, Link2, LoaderCircle, LockKeyhole, MousePointer2, Plug } from 'lucide-preact'
+import { ArrowUpRight, LoaderCircle, LockKeyhole } from 'lucide-preact'
 import type { Profile, Session } from './model'
-import { Brand, Cover, Modal, request, message, setAccount } from './ui'
-import { DestinationIcon } from './Connect'
+import { Brand, Modal, request, message, setAccount } from './ui'
 
 type GoogleIdentity = {
   initialize: (options: {
@@ -121,49 +120,6 @@ function Retry({ error }: { error: string }) {
   )
 }
 
-function Showcase() {
-  return (
-    <div class="showcase glacier" aria-hidden="true">
-      <div class="showcase-art">
-        <div class="sample-form">
-          <Cover />
-          <div class="sample-content">
-            <h2>Event registration</h2>
-            <p>Reserve your spot for our next meetup.</p>
-            <b>Full name</b>
-            <div class="sample-input">Alex Lee</div>
-            <b>Which session works for you?</b>
-            <div class="row">
-              <span class="sample-choice">
-                <Check size={15} /> Morning
-              </span>
-              <span class="sample-choice">Afternoon</span>
-            </div>
-            <div class="sample-submit">
-              Register <ArrowUpRight size={17} />
-              <MousePointer2 size={29} fill="#17243e" stroke="white" />
-            </div>
-          </div>
-        </div>
-        <div class="response-toast row">
-          <span>
-            <CircleCheck size={23} />
-          </span>
-          <div>
-            <b>New response</b>
-            <small>Event registration</small>
-          </div>
-        </div>
-        <div class="destinations row">
-          {(['sheets', 'discord', 'telegram', 'webhook'] as const).map((channel) => (
-            <DestinationIcon key={channel} channel={channel} />
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export function Auth({ children }: { children: (user: Profile) => ComponentChildren }) {
   const [privacy, showPrivacy] = useState(false)
   const [session, update] = useState<Session>()
@@ -201,13 +157,8 @@ export function Auth({ children }: { children: (user: Profile) => ComponentChild
           <Brand />
         </a>
         <section>
-          <p class="eyebrow">R4335 Forms — Sign in</p>
-          <h1>
-            Build forms.
-            <br />
-            <span>Stay connected.</span>
-          </h1>
-          <p>Sign in with Google to create forms, share links and send responses to your favourite apps.</p>
+          <h1>Sign in to R4335 Forms</h1>
+          <p>Use your Google account to create and manage your forms.</p>
           {error ? (
             <Retry error={error} />
           ) : session ? (
@@ -215,11 +166,6 @@ export function Auth({ children }: { children: (user: Profile) => ComponentChild
           ) : (
             <Loading text="Checking your session" />
           )}
-          <ul class="login-features">
-            <li><Link2 size={15} /> Publish a link in minutes</li>
-            <li><Plug size={15} /> Send replies to your apps</li>
-            <li><Inbox size={15} /> Read responses anywhere</li>
-          </ul>
           <p class="hint row">
             <LockKeyhole size={14} />
             Only creators sign in. Anyone with a published link can respond.
@@ -233,7 +179,6 @@ export function Auth({ children }: { children: (user: Profile) => ComponentChild
           </a>
         </footer>
       </div>
-      <Showcase />
       {privacy && (
         <Modal title="How we use your data" close={() => showPrivacy(false)}>
           <p>

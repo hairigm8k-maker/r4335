@@ -235,106 +235,45 @@ button.account-button:hover { transform: scale(1.06); }
   .picker button:hover, .checklist button:hover { transform: none; }
 }
 
-/* ---------- Sign-in: editorial paper, no decoration for its own sake ---------- */
+/* ---------- Sign-in: plain ---------- */
 .sign-in {
-  position: relative;
-  color: #16181d;
-  background: #f4f1ea;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 24px 16px;
+  background: #f7f8fa;
+  color: #17243e;
 }
 .access {
-  width: min(100% - 64px, 460px);
-  align-self: center;
-  margin-block: 48px;
-  padding: 0;
-  gap: 56px;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  animation: panel-in 0.4s ease both;
+  width: min(100%, 400px);
+  margin: 0;
+  padding: 36px 32px 28px;
+  gap: 32px;
+  background: #fff;
+  border: 1px solid #e1e6ee;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px #142a4d0f;
+  animation: none;
 }
-.access .brand { color: #16181d; }
-.access .brand span { color: #6d675c; }
-.access .eyebrow {
-  margin: 0 0 22px;
-  padding: 0 0 12px;
-  border-bottom: 2px solid #16181d;
-  font: 600 12px/1.4 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #16181d;
-}
+.access .brand { color: #17243e; }
+.access .brand span { color: #53647e; }
 .access h1 {
-  font-size: clamp(44px, 4.6vw, 64px);
-  line-height: 0.98;
-  letter-spacing: -0.045em;
-  font-weight: 760;
-  color: #16181d;
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  color: #17243e;
 }
-.access h1 span { color: #1868db; background: none; -webkit-text-fill-color: currentColor; }
-.access section > p:not(.hint) { color: #45423c; font-size: 16.5px; }
-.access .hint { color: #6d675c; }
-.access footer { border-top: 1px solid #d8d2c4; padding-top: 16px; }
-.access footer button, .access footer a { color: #45423c; }
+.access section > p:not(.hint) { color: #5b6b84; font-size: 15px; margin: 10px 0 24px; }
+.access .hint { color: #8494ad; }
+.access footer { border-top: 1px solid #e8edf4; padding-top: 16px; }
+.access footer button, .access footer a { color: #5b6b84; }
 .access footer button:hover, .access footer a:hover { color: #1868db; }
-.google-button {
-  border-radius: 4px;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px #16181d;
-  transition: transform 0.12s, box-shadow 0.12s;
-}
-.google-button:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 #16181d; }
+.google-button { border-radius: 8px; overflow: hidden; box-shadow: none; }
+.google-button:hover { transform: none; box-shadow: none; }
 .google-access label { color: #45423c; }
-.login-features {
-  list-style: none;
-  counter-reset: feature;
-  display: grid;
-  gap: 0;
-  margin: 30px 0 0;
-  padding: 0;
-  border-top: 1px solid #d8d2c4;
-  color: #16181d;
-  font-size: 14.5px;
-  font-weight: 560;
-}
-.login-features li {
-  counter-increment: feature;
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  padding: 13px 2px;
-  border-bottom: 1px solid #d8d2c4;
-}
-.login-features li::before {
-  content: '0' counter(feature);
-  font: 600 12px ui-monospace, Menlo, Consolas, monospace;
-  color: #1868db;
-}
-.login-features svg { display: none; }
-.sign-in .showcase {
-  background: #ece7db;
-  border-left: 1px solid #d8d2c4;
-}
-.sign-in .sample-form {
-  transform: rotate(-2deg);
-  border-radius: 6px;
-  box-shadow: 14px 14px 0 #16181d14, 0 0 0 1px #16181d;
-}
-.sign-in .response-toast, .sign-in .destinations {
-  background: #fbf9f4;
-  border: 1px solid #16181d;
-  border-radius: 6px;
-  color: #16181d;
-  box-shadow: 6px 6px 0 #16181d14;
-  transform: rotate(2deg);
-}
-.sign-in .response-toast small { color: #6d675c; }
-.sign-in .notice { background: #ece7db; border-color: #d8d2c4; color: #45423c; border-radius: 4px; }
-@media (max-width: 860px) {
-  .sign-in { padding: 28px 20px; background: #f4f1ea; }
-  .access { width: min(100%, 480px); margin-block: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; }
-}
+.sign-in .notice { background: #f0f5ff; border-color: #dbe7fb; color: #435979; border-radius: 8px; }
 @media (max-width: 540px) {
-  .access { padding: 0; gap: 40px; }
-  .access h1 { font-size: clamp(38px, 11vw, 48px); }
+  .access { padding: 28px 22px 22px; gap: 28px; }
+  .access h1 { font-size: 22px; }
 }
