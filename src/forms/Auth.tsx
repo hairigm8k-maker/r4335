@@ -102,11 +102,14 @@ function GoogleButton({ session }: { session: Session }) {
 
 function EmailLogin({ session }: { session: Session }) {
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
+  const [digits, setDigits] = useState<string[]>(Array(6).fill(''))
   const [sent, setSent] = useState(false)
   const [busy, working] = useState(false)
+  const [phase, setPhase] = useState<'idle' | 'processing' | 'success' | 'error'>('idle')
   const [error, fail] = useState('')
   const claim = useRef<HTMLInputElement>(null)
+  const boxes = useRef<(HTMLInputElement | null)[]>([])
+  const code = digits.join('')
   async function sendCode(e: Event) {
     e.preventDefault()
     working(true)
@@ -114,27 +117,57 @@ function EmailLogin({ session }: { session: Session }) {
     try {
       await request('/auth/email/request', { email: email.trim() })
       setSent(true)
+      setDigits(Array(6).fill(''))
+      setPhase('idle')
+      setTimeout(() => boxes.current[0]?.focus(), 50)
     } catch (err) {
       fail(message(err))
     } finally {
       working(false)
     }
   }
-  async function verify(e: Event) {
-    e.preventDefault()
+  async function verifyCode(value: string) {
+    if (value.length !== 6 || phase === 'processing' || phase === 'success') return
     working(true)
+    setPhase('processing')
     fail('')
     try {
       await request('/auth/email/verify', {
         email: email.trim(),
-        code: code.trim(),
+        code: value,
         claim: claim.current?.checked === true,
       })
-      location.reload()
+      setPhase('success')
+      setTimeout(() => location.reload(), 750)
     } catch (err) {
+      setPhase('error')
       fail(message(err))
       working(false)
+      setTimeout(() => setPhase('idle'), 450)
     }
+  }
+  function setDigit(index: number, value: string) {
+    const clean = value.replace(/\D/g, '')
+    if (!clean) {
+      const next = [...digits]
+      next[index] = ''
+      setDigits(next)
+      return
+    }
+    const next = [...digits]
+    clean
+      .slice(0, 6 - index)
+      .split('')
+      .forEach((digit, offset) => {
+        next[index + offset] = digit
+      })
+    setDigits(next)
+    setPhase('idle')
+    fail('')
+    const focusIndex = Math.min(index + clean.length, 5)
+    boxes.current[focusIndex]?.focus()
+    boxes.current[focusIndex]?.select()
+    if (next.every(Boolean)) void verifyCode(next.join(''))
   }
   return (
     <div class="email-login">
@@ -162,26 +195,80 @@ function EmailLogin({ session }: { session: Session }) {
           </button>
         </form>
       ) : (
-        <form onSubmit={verify}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void verifyCode(code)
+          }}
+        >
           <p class="sent-note">
             We sent a 6-digit code to <b>{email.trim()}</b>. It expires in 10 minutes.
           </p>
-          <label>
-            Verification code
-            <input
-              class="code-input"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              maxLength={6}
-              required
-              placeholder="123456"
-              value={code}
-              onInput={(e) => setCode(e.currentTarget.value.replace(/\D/g, ''))}
-            />
-          </label>
+          <div>
+            <span class="otp-label" id="otp-label">
+              Verification code
+            </span>
+            <div
+              class={'otp-boxes' + (phase === 'error' ? ' otp-shake' : '')}
+              role="group"
+              aria-labelledby="otp-label"
+            >
+              {digits.map((digit, index) => (
+                <input
+                  key={index + '-' + digit}
+                  ref={(el) => {
+                    boxes.current[index] = el
+                  }}
+                  class={
+                    'otp-box' +
+                    (digit && phase === 'idle' ? ' otp-trail' : '') +
+                    (phase === 'processing' ? ' otp-processing' : '') +
+                    (phase === 'success' ? ' otp-trail-success otp-bounce' : '')
+                  }
+                  style={
+                    { '--otp-wave-index': index, '--otp-trail-index': index } as Record<
+                      string,
+                      number
+                    >
+                  }
+                  inputMode="numeric"
+                  autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                  aria-label={'Digit ' + (index + 1)}
+                  maxLength={index === 0 ? 6 : 1}
+                  value={digit}
+                  disabled={phase === 'processing' || phase === 'success'}
+                  onInput={(e) => setDigit(index, e.currentTarget.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Backspace' && !digits[index] && index > 0) {
+                      boxes.current[index - 1]?.focus()
+                      boxes.current[index - 1]?.select()
+                    }
+                    if (e.key === 'ArrowLeft' && index > 0) boxes.current[index - 1]?.focus()
+                    if (e.key === 'ArrowRight' && index < 5) boxes.current[index + 1]?.focus()
+                  }}
+                  onPaste={(e) => {
+                    e.preventDefault()
+                    setDigit(0, e.clipboardData?.getData('text') || '')
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+          <div class="error-reveal" data-shown={error ? '' : undefined}>
+            <div>
+              {error && (
+                <p class="error" role="alert">
+                  {error}
+                </p>
+              )}
+            </div>
+          </div>
           <button class="primary wide" type="submit" disabled={busy || code.length !== 6}>
-            {busy ? 'Verifying…' : 'Verify and sign in'}
+            {phase === 'success'
+              ? 'Verified'
+              : phase === 'processing'
+                ? 'Verifying…'
+                : 'Verify and sign in'}
           </button>
           <div class="code-actions">
             <button type="button" class="link" disabled={busy} onClick={sendCode}>
@@ -193,7 +280,8 @@ function EmailLogin({ session }: { session: Session }) {
               disabled={busy}
               onClick={() => {
                 setSent(false)
-                setCode('')
+                setDigits(Array(6).fill(''))
+                setPhase('idle')
                 fail('')
               }}
             >
@@ -202,7 +290,7 @@ function EmailLogin({ session }: { session: Session }) {
           </div>
         </form>
       )}
-      {error && (
+      {error && !sent && (
         <p class="error" role="alert">
           {error}
         </p>
