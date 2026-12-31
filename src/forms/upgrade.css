@@ -277,3 +277,22 @@ button.account-button:hover { transform: scale(1.06); }
   .access { padding: 28px 22px 22px; gap: 28px; }
   .access h1 { font-size: 22px; }
 }
+.email-login form { display: grid; gap: 14px; }
+.email-login .wide { width: 100%; min-height: 44px; }
+.email-login .claim { margin-bottom: 14px; font-weight: 400; }
+.email-login .sent-note { font-size: 14px; }
+.email-login .code-input {
+  font-size: 24px;
+  letter-spacing: 10px;
+  text-align: center;
+  font-weight: 650;
+  padding-block: 12px;
+}
+.email-login .code-actions { display: flex; justify-content: space-between; gap: 12px; }
+.email-login .error { margin-top: 12px; font-size: 14px; }
+.divider {
+  display: flex; align-items: center; gap: 14px;
+  margin: 22px 0;
+  color: #8494ad; font-size: 13px;
+}
+.divider::before, .divider::after { content: ''; flex: 1; border-top: 1px solid #e1e6ee; }

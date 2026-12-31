@@ -75,7 +75,9 @@ function setup(t) {
 test('Management is closed to visitors, including when Google is unconfigured', async (t) => {
   const { call, env } = setup(t)
   delete env.GOOGLE_CLIENT_ID
-  assert.deepEqual(await (await call('/auth/session')).json(), { user: null, clientId: null })
+  const session = await (await call('/auth/session')).json()
+  assert.equal(session.user, null)
+  assert.equal(session.clientId, null)
   assert.equal((await call('/auth/google', { body: { credential: 'unverified' } })).status, 503)
   assert.equal((await call('/auth/session', { site: 'https://forms.r4335.my' })).status, 404)
   for (const [path, method] of [

@@ -58,7 +58,7 @@ async function api(req: Request, env: Env, ctx: ExecutionContext, url: URL) {
   const match = /^\/api\/forms(?:\/([a-z0-9-]{1,48})(?:\/(answers|status|connections))?)?$/.exec(
     url.pathname,
   )
-  const account = /^\/api\/forms\/auth\/(session|google|logout)$/.exec(url.pathname)
+  const account = /^\/api\/forms\/auth\/(session|google|logout|email\/request|email\/verify)$/.exec(url.pathname)
   if (!match && !account) return missing()
   const [, slug, action] = match ?? []
   const db = env.DB
@@ -73,13 +73,13 @@ async function api(req: Request, env: Env, ctx: ExecutionContext, url: URL) {
   const creatorHost = ['r4335.my', 'localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
   if (account) {
     if (!creatorHost) return missing()
-    const body = method === 'POST' && account[1] === 'google' ? await parseBody(req) : undefined
+    const body = method === 'POST' && account[1] !== 'logout' ? await parseBody(req) : undefined
     return auth(req, env, account[1], body)
   }
   const publicRead = !!slug && !action && method === 'GET'
   const submit = action === 'answers' && method === 'POST'
   const user = creatorHost && !publicRead && !submit ? await session(req, env) : null
-  if (!publicRead && !submit && !user) return json({ error: 'Sign in with Google to manage forms.' }, 401)
+  if (!publicRead && !submit && !user) return json({ error: 'Sign in to manage forms.' }, 401)
   if (user && req.headers.get('X-Forms-Account') !== user.id)
     return json({ error: 'Your account changed. Please reload.' }, 401)
   const owner = user?.id

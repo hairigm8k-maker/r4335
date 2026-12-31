@@ -100,6 +100,117 @@ function GoogleButton({ session }: { session: Session }) {
   )
 }
 
+function EmailLogin({ session }: { session: Session }) {
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [sent, setSent] = useState(false)
+  const [busy, working] = useState(false)
+  const [error, fail] = useState('')
+  const claim = useRef<HTMLInputElement>(null)
+  async function sendCode(e: Event) {
+    e.preventDefault()
+    working(true)
+    fail('')
+    try {
+      await request('/auth/email/request', { email: email.trim() })
+      setSent(true)
+    } catch (err) {
+      fail(message(err))
+    } finally {
+      working(false)
+    }
+  }
+  async function verify(e: Event) {
+    e.preventDefault()
+    working(true)
+    fail('')
+    try {
+      await request('/auth/email/verify', {
+        email: email.trim(),
+        code: code.trim(),
+        claim: claim.current?.checked === true,
+      })
+      location.reload()
+    } catch (err) {
+      fail(message(err))
+      working(false)
+    }
+  }
+  return (
+    <div class="email-login">
+      {session.hasLegacy && (
+        <label class="row claim">
+          <input type="checkbox" ref={claim} />
+          Move my existing forms from this browser to this account.
+        </label>
+      )}
+      {!sent ? (
+        <form onSubmit={sendCode}>
+          <label>
+            Email address
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onInput={(e) => setEmail(e.currentTarget.value)}
+            />
+          </label>
+          <button class="primary wide" type="submit" disabled={busy}>
+            {busy ? 'Sending code…' : 'Email me a 6-digit code'}
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={verify}>
+          <p class="sent-note">
+            We sent a 6-digit code to <b>{email.trim()}</b>. It expires in 10 minutes.
+          </p>
+          <label>
+            Verification code
+            <input
+              class="code-input"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              maxLength={6}
+              required
+              placeholder="123456"
+              value={code}
+              onInput={(e) => setCode(e.currentTarget.value.replace(/\D/g, ''))}
+            />
+          </label>
+          <button class="primary wide" type="submit" disabled={busy || code.length !== 6}>
+            {busy ? 'Verifying…' : 'Verify and sign in'}
+          </button>
+          <div class="code-actions">
+            <button type="button" class="link" disabled={busy} onClick={sendCode}>
+              Resend code
+            </button>
+            <button
+              type="button"
+              class="link"
+              disabled={busy}
+              onClick={() => {
+                setSent(false)
+                setCode('')
+                fail('')
+              }}
+            >
+              Use a different email
+            </button>
+          </div>
+        </form>
+      )}
+      {error && (
+        <p class="error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function Loading({ text }: { text: string }) {
   return (
     <p class="row" role="status">
@@ -158,11 +269,15 @@ export function Auth({ children }: { children: (user: Profile) => ComponentChild
         </a>
         <section>
           <h1>Sign in to R4335 Forms</h1>
-          <p>Use your Google account to create and manage your forms.</p>
+          <p>Register or sign in with your email — we will send a 6-digit verification code. No password needed.</p>
           {error ? (
             <Retry error={error} />
           ) : session ? (
-            <GoogleButton session={session} />
+            <>
+              <EmailLogin session={session} />
+              <p class="divider"><span>or</span></p>
+              <GoogleButton session={session} />
+            </>
           ) : (
             <Loading text="Checking your session" />
           )}

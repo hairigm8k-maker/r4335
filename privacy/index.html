@@ -44,11 +44,13 @@
 
       <h2>R4335 Forms — form creators</h2>
       <p>
-        Creators sign in with a Google account. From Google we receive your name, email
-        address and confirmation that the email is verified. We store a hashed version of
-        your Google account ID to recognise your account, together with your name and
-        email in a session record that expires after 7 days. We never receive your Google
-        password.
+        Creators sign in with a Google account or with a 6-digit code sent to their
+        email address. From Google we receive your name, email address and confirmation
+        that the email is verified; we never receive your Google password. For email
+        sign-in we store a hashed version of the code for up to 10 minutes while it is
+        valid, and the code is deleted once used or expired. We store a hashed version
+        of your account ID to recognise your account, together with your name and email
+        in a session record that expires after 7 days.
       </p>
       <p>
         The forms you create, their settings and the responses they receive are stored in

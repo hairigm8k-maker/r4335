@@ -419,7 +419,7 @@ function Studio({ user }: { user: Profile }) {
             </div>
           </div>
           <p>
-            Signed in with Google. Saved forms and responses are available on any device with this account.
+            Saved forms and responses are available on any device with this account.
           </p>
           {error && (
             <p class="error" role="alert">
