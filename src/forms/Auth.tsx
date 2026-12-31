@@ -1,6 +1,6 @@
 import { type ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { ArrowUpRight, Check, CircleCheck, LoaderCircle, LockKeyhole, MousePointer2 } from 'lucide-preact'
+import { ArrowUpRight, Check, CircleCheck, Inbox, Link2, LoaderCircle, LockKeyhole, MousePointer2, Plug } from 'lucide-preact'
 import type { Profile, Session } from './model'
 import { Brand, Cover, Modal, request, message, setAccount } from './ui'
 import { DestinationIcon } from './Connect'
@@ -201,6 +201,7 @@ export function Auth({ children }: { children: (user: Profile) => ComponentChild
           <Brand />
         </a>
         <section>
+          <p class="eyebrow"><span class="dot" /> R4335 Forms</p>
           <h1>
             Build forms.
             <br />
@@ -214,6 +215,11 @@ export function Auth({ children }: { children: (user: Profile) => ComponentChild
           ) : (
             <Loading text="Checking your session" />
           )}
+          <ul class="login-features">
+            <li><Link2 size={15} /> Publish a link in minutes</li>
+            <li><Plug size={15} /> Send replies to your apps</li>
+            <li><Inbox size={15} /> Read responses anywhere</li>
+          </ul>
           <p class="hint row">
             <LockKeyhole size={14} />
             Only creators sign in. Anyone with a published link can respond.
@@ -221,6 +227,7 @@ export function Auth({ children }: { children: (user: Profile) => ComponentChild
         </section>
         <footer>
           <button onClick={() => showPrivacy(true)}>Privacy</button>
+          <a href="/privacy/">Privacy policy</a>
           <a href="mailto:contact@r4335.my">
             Contact support <ArrowUpRight size={14} />
           </a>
