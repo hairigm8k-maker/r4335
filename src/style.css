@@ -182,7 +182,14 @@ h1 { margin: 0; font: inherit; line-height: 0; }
   border-color: var(--blue);
 }
 .notify input[type="email"][aria-invalid="true"] { border-color: #ca3521; }
+@property --notify-glow-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
 .notify button[type="submit"] {
+  position: relative;
+  isolation: isolate;
   flex: 0 0 auto;
   height: 44px;
   padding: 0 18px;
@@ -197,6 +204,44 @@ h1 { margin: 0; font: inherit; line-height: 0; }
   white-space: nowrap;
   cursor: pointer;
   transition: background-color .15s ease;
+}
+/* Travelling glow around the Notify me button. */
+.notify button[type="submit"]::before,
+.notify button[type="submit"]::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: 10px;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--notify-glow-angle),
+    transparent 0deg,
+    transparent 240deg,
+    #7db4ff 300deg,
+    #fff 330deg,
+    var(--blue) 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: notify-glow-spin 2.6s linear infinite;
+  pointer-events: none;
+}
+.notify button[type="submit"]::after {
+  inset: -5px;
+  border-radius: 13px;
+  padding: 5px;
+  filter: blur(8px);
+  opacity: .85;
+}
+@keyframes notify-glow-spin {
+  to { --notify-glow-angle: 360deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notify button[type="submit"]::before,
+  .notify button[type="submit"]::after { animation: none; }
 }
 .notify button[type="submit"]:hover { background: #0055cc; }
 .notify button[type="submit"]:active { background: #09326c; }
