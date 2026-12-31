@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   ChevronDown,
+  Circle,
   CloudCheck,
   LogOut,
   Save,
@@ -29,6 +30,7 @@ import { Brand, FormView, Modal, Published, Share, message, request, sharePrefix
 import './style.css'
 import './panels.css'
 import './account.css'
+import './upgrade.css'
 
 const tabs = [
   ['Build', PenLine],
@@ -91,6 +93,18 @@ function Studio({ user }: { user: Profile }) {
       /* Save draft still works. */
     }
   }, [slug, spec, ready, edited])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        if (busy || dialog) return
+        if (!current?.published && dirty) void saveForm(true)
+        else openPublish()
+      }
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  })
   async function logout() {
     if (edited && dirty && !confirm('Sign out and discard your unsaved edits?')) return
     setBusy(true)
@@ -236,7 +250,7 @@ function Studio({ user }: { user: Profile }) {
           <button class="icon-btn small-preview" aria-label="Preview form" onClick={() => show('preview')}>
             <Eye size={19} />
           </button>
-          <button class="primary" disabled={busy} onClick={openPublish}>
+          <button class="primary" disabled={busy} title="Ctrl/Cmd + S" onClick={openPublish}>
             {current?.published && !dirty ? (
               <>
                 <Link2 size={17} />
@@ -286,6 +300,21 @@ function Studio({ user }: { user: Profile }) {
                 New form
               </button>
             </div>
+            <div class="checklist" aria-label="Form progress">
+              {(
+                [
+                  ['Build', spec.title.trim() ? spec.fields.length + ' fields' : 'Add a title', !!spec.title.trim() && spec.fields.length > 0, 'Build'],
+                  ['Connect', current?.channels.length ? current.channels.length + ' connected' : 'Optional destinations', !!current?.channels.length, 'Connect'],
+                  ['Publish', current?.published ? (current.open ? 'Live now' : 'Closed') : 'Not published yet', !!current?.published, 'Build'],
+                  ['Responses', current?.count ? current.count + ' received' : 'None yet', !!current?.count, 'Responses'],
+                ] as const
+              ).map(([label, detail, done, target]) => (
+                <button key={label} class={done ? 'done' : ''} onClick={() => (label === 'Publish' ? openPublish() : go(target))}>
+                  <span class="step">{done ? <CheckCircle2 size={13} /> : <Circle size={13} />}{label}</span>
+                  <b>{detail}</b>
+                </button>
+              ))}
+            </div>
             {error && !dialog && (
               <p class="error" role="alert">
                 {error}
@@ -299,6 +328,7 @@ function Studio({ user }: { user: Profile }) {
                 </button>
               </p>
             )}
+            <div class="tab-panel" key={tab}>
             {tab === 'Build' && (
               <Builder
                 spec={spec}
@@ -327,6 +357,7 @@ function Studio({ user }: { user: Profile }) {
                 }}
               />
             )}
+            </div>
           </fieldset>
         </div>
         <aside class="preview glacier">
