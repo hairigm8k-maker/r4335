@@ -1,7 +1,7 @@
 import { json, session } from './auth.ts'
 import type { Env } from './index.ts'
 
-const defaultAdmins = ['hq@r4335.my', 'business@r4335.my', 'contact@r4335.my']
+const defaultAdmins = ['hq@r4335.my', 'contact@r4335.my']
 
 function admins(env: Env) {
   const configured = (env as Env & { ADMIN_EMAILS?: string }).ADMIN_EMAILS

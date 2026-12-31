@@ -4,27 +4,57 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Admin · R4335.my</title>
+    <title>Admin Panel · R4335.my</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/admin.css" />
     <script type="module" src="/src/admin.ts"></script>
   </head>
   <body>
-    <header>
-      <b>R4335.my Admin</b>
-      <span id="who"></span>
-    </header>
-    <main>
-      <p id="status">Loading records…</p>
-      <section id="counts" hidden></section>
-      <nav id="tabs" hidden>
-        <button data-tab="forms" class="active">Forms</button>
-        <button data-tab="answers">Responses</button>
-        <button data-tab="sessions">Sessions</button>
-        <button data-tab="emailCodes">Email codes</button>
-      </nav>
-      <input id="search" type="search" placeholder="Search records…" hidden />
-      <div id="table-wrap"></div>
-    </main>
+    <div class="wrapper">
+      <header class="main-header">
+        <a class="logo" href="/hh/admin/"><b>R4335</b> Admin</a>
+        <div class="navbar">
+          <span class="navbar-title">Control Panel</span>
+          <span id="who" class="user-menu"></span>
+        </div>
+      </header>
+      <aside class="main-sidebar">
+        <div class="user-panel">
+          <div class="pull-left image"><span class="avatar">A</span></div>
+          <div class="pull-left info">
+            <p>Administrator</p>
+            <span class="online">● Online</span>
+          </div>
+        </div>
+        <p class="sidebar-header">MAIN NAVIGATION</p>
+        <nav id="tabs" hidden>
+          <button data-tab="forms" class="active">▦ Forms</button>
+          <button data-tab="answers">✉ Responses</button>
+          <button data-tab="sessions">⚿ Sessions</button>
+          <button data-tab="emailCodes">✎ Email Codes</button>
+        </nav>
+      </aside>
+      <main class="content-wrapper">
+        <section class="content-header">
+          <h1>Dashboard <small>database records</small></h1>
+        </section>
+        <section class="content">
+          <p id="status">Loading records…</p>
+          <section id="counts" hidden></section>
+          <div class="box" id="records-box" hidden>
+            <div class="box-header">
+              <h3 class="box-title" id="box-title">Records</h3>
+              <input id="search" type="search" placeholder="Search…" />
+            </div>
+            <div class="box-body">
+              <div id="table-wrap"></div>
+            </div>
+          </div>
+        </section>
+        <footer class="main-footer">
+          <b>R4335.my</b> Admin Panel · Database records
+        </footer>
+      </main>
+    </div>
   </body>
 </html>

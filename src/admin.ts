@@ -54,6 +54,7 @@ tabsEl.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-tab]')
   if (!button) return
   tab = button.dataset.tab as typeof tab
+  document.getElementById('box-title')!.textContent = button.textContent!.replace(/^\S+\s/, '')
   tabsEl.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === button))
   render()
 })
@@ -76,6 +77,7 @@ async function load() {
     countsEl.hidden = false
     tabsEl.hidden = false
     searchEl.hidden = false
+    document.getElementById('records-box')!.hidden = false
     countsEl.innerHTML = Object.entries(data.counts)
       .map(([key, value]) => `<div class="count-card"><b>${esc(value)}</b><span>${esc(key)}</span></div>`)
       .join('')
