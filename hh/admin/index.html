@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin · R4335.my</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/admin.css" />
+    <script type="module" src="/src/admin.ts"></script>
+  </head>
+  <body>
+    <header>
+      <b>R4335.my Admin</b>
+      <span id="who"></span>
+    </header>
+    <main>
+      <p id="status">Loading records…</p>
+      <section id="counts" hidden></section>
+      <nav id="tabs" hidden>
+        <button data-tab="forms" class="active">Forms</button>
+        <button data-tab="answers">Responses</button>
+        <button data-tab="sessions">Sessions</button>
+        <button data-tab="emailCodes">Email codes</button>
+      </nav>
+      <input id="search" type="search" placeholder="Search records…" hidden />
+      <div id="table-wrap"></div>
+    </main>
+  </body>
+</html>

@@ -11,6 +11,7 @@ import {
 import { auth, session, json } from './auth.ts'
 import { dispatch, saveDestinations } from './destinations.ts'
 import { handleNotify, type NotifyEnv } from './notify.ts'
+import { handleAdmin } from './admin.ts'
 
 export interface Env extends NotifyEnv {
   DB: D1Database
@@ -265,6 +266,10 @@ export default {
     // arbitrary DNS records or grant the application access to the zone.
     if (alias && pathname === '/')
       return Response.redirect('https://forms.r4335.my/' + alias + url.search, 302)
+    if (pathname.startsWith('/api/admin/')) {
+      if (share || alias) return json({ error: 'Not found.' }, 404)
+      return handleAdmin(req, env, url)
+    }
     if (pathname === '/api/notify') {
       if (share || alias) return json({ error: 'Not found.' }, 404)
       return handleNotify(req, env, url)
@@ -302,6 +307,13 @@ export default {
       headers.set('X-Robots-Tag', 'noindex, nofollow')
       headers.set('Referrer-Policy', publicPath ? 'no-referrer' : 'strict-origin-when-cross-origin')
       return new Response(html.body, { status: html.status, headers })
+    }
+    if (pathname.startsWith('/hh/')) {
+      const page = await env.ASSETS.fetch(req)
+      const headers = new Headers(page.headers)
+      headers.set('X-Robots-Tag', 'noindex, nofollow')
+      headers.set('Cache-Control', 'private, no-store')
+      return new Response(page.body, { status: page.status, headers })
     }
     return env.ASSETS.fetch(req)
   },

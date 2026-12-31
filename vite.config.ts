@@ -50,5 +50,5 @@ export default defineConfig({
   server: {
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.wrangler/**', '**/.dev.vars*'] },
   },
-  build: { rolldownOptions: { input: ['index.html', 'forms/index.html', 'privacy/index.html'] } },
+  build: { rolldownOptions: { input: ['index.html', 'forms/index.html', 'privacy/index.html', 'hh/admin/index.html'] } },
 })
