@@ -369,3 +369,74 @@ footer, small { font-size: 12px; line-height: 16px; color: var(--secondary); }
   .marquee { margin-block: 0; font-size: 10px; }
   main { padding-bottom: 4px; }
 }
+
+/* Plain site-wide UI */
+:root { --text: #171a21; --secondary: #5f6875; }
+.page { background: #f7f8fa; }
+.page::before { display: none; }
+header {
+  margin: 0;
+  padding: 14px var(--gutter);
+  background: #fff;
+  border-bottom: 1px solid #e3e6eb;
+}
+.site-nav { display: flex; align-items: center; gap: 26px; }
+.site-nav a { color: #333a45; font-weight: 550; }
+.site-nav a:hover { color: var(--blue); text-decoration: none; }
+main {
+  width: min(1180px, 100% - 48px);
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: clamp(32px, 6vw, 88px);
+  text-align: left;
+  padding-block: clamp(40px, 8vh, 84px);
+}
+.intro { max-width: 560px; }
+.eyebrow {
+  margin: 0 0 16px;
+  font-size: 13px; font-weight: 650; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--blue);
+}
+.headline {
+  font-size: clamp(36px, 4.6vw, 56px);
+  line-height: 1.08; letter-spacing: -0.03em; font-weight: 720;
+  color: var(--text);
+}
+.lede { margin-top: 18px; font-size: 17px; line-height: 1.6; color: var(--secondary); }
+.hero-actions { margin-top: 26px; }
+.button-primary {
+  display: inline-flex; align-items: center; min-height: 46px;
+  padding: 0 22px; border-radius: 8px;
+  background: var(--blue); color: #fff; font-weight: 600; font-size: 15px;
+}
+.button-primary:hover { background: #0055cc; color: #fff; text-decoration: none; }
+.notify-label { margin-top: 34px; font-size: 14px; color: var(--secondary); }
+.notify { margin: 10px 0 0; }
+.notify-status { text-align: left; }
+.sculpture {
+  width: min(100%, 520px);
+  justify-self: center;
+  background: #fff;
+  border: 1px solid #e3e6eb;
+  border-radius: 16px;
+}
+.sculpture::before { display: none; }
+.marquee { margin: 0 auto 28px; opacity: 0.75; }
+footer {
+  margin: 0;
+  padding: 18px var(--gutter) 22px;
+  background: #fff;
+  border-top: 1px solid #e3e6eb;
+}
+.wordmark { width: 180px; }
+@media (max-width: 860px) {
+  main { grid-template-columns: 1fr; padding-block: 36px 28px; }
+  .sculpture { grid-row: auto; width: min(88vw, 420px); }
+  .intro { margin-top: 0; }
+  .site-nav { gap: 18px; }
+}
+@media (max-width: 520px) {
+  .site-nav a[href^='mailto'] { display: none; }
+  .headline { font-size: 34px; }
+  footer { justify-items: start; }
+  .wordmark { justify-self: start; }
+}
