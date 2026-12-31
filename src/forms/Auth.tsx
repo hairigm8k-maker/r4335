@@ -201,7 +201,7 @@ export function Auth({ children }: { children: (user: Profile) => ComponentChild
           <Brand />
         </a>
         <section>
-          <p class="eyebrow"><span class="dot" /> R4335 Forms</p>
+          <p class="eyebrow">R4335 Forms — Sign in</p>
           <h1>
             Build forms.
             <br />
