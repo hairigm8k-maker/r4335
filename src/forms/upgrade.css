@@ -296,32 +296,3 @@ button.account-button:hover { transform: scale(1.06); }
   color: #8494ad; font-size: 13px;
 }
 .divider::before, .divider::after { content: ''; flex: 1; border-top: 1px solid #e1e6ee; }
-
-/* Plain site-wide UI alignment */
-body { background: #f7f8fa; }
-.topbar { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
-.topbar nav { background: #eef1f5; border-color: #e3e6eb; }
-.topbar nav button.active { background: var(--blue); box-shadow: none; }
-.primary, .send { background: var(--blue); box-shadow: none; border-radius: 8px; }
-.primary:hover, .send:hover { background: #0055cc; transform: none; box-shadow: none; }
-.secondary, .soft { border-radius: 8px; }
-.secondary:hover { transform: none; }
-input:not([type='checkbox'], [type='radio']), select, textarea { border-radius: 8px; }
-input:not([type='checkbox'], [type='radio']):focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px #1868db26; }
-.editor { background: #fff; }
-.folder, .new-form { box-shadow: none; border-radius: 8px; }
-.checklist button { border-radius: 10px; box-shadow: none; }
-.checklist button:hover { transform: none; box-shadow: none; }
-.field-box, .response, .choose, .provider { border-radius: 10px; box-shadow: none; }
-.field-box:hover { box-shadow: none; }
-.field-box.editing { box-shadow: 0 0 0 3px #1868db1f; }
-.picker button { border-radius: 10px; }
-.picker button:hover { transform: none; }
-.notice, .empty { border-radius: 10px; }
-.empty { background: #f7f8fa; }
-.glacier { background: #eef1f5; }
-.device-switch { background: #fff; backdrop-filter: none; }
-.paper { border-radius: 12px; box-shadow: 0 1px 3px #142a4d14, 0 0 0 1px #e3e6eb; }
-dialog { border-radius: 14px; box-shadow: 0 16px 48px #142a4d2e; }
-.choose:hover { transform: none; }
-.saved { background: #e9f5ee; }

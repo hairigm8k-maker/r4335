@@ -10,7 +10,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: #f7f8fa; min-height: 100vh; }
+body { margin: 0; background: linear-gradient(177deg, #f8fbff 36%, #fff 85%); min-height: 100vh; }
 
 header, main, footer {
   width: min(100% - 48px, 760px);
@@ -54,5 +54,3 @@ footer {
 }
 footer nav { display: flex; gap: 24px; }
 footer a[aria-current='page'] { color: var(--text); }
-
-main { background: #fff; border: 1px solid #e3e6eb; border-radius: 12px; padding: 36px clamp(22px, 5vw, 48px) 44px; margin-block: 8px 40px; }
