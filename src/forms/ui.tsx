@@ -362,7 +362,7 @@ export function Published({ slug }: { slug: string }) {
       ) : (
         <LoaderCircle size={28} class="spin" />
       )}
-      <a href={isLocal ? '/forms/' : 'https://r4335.my/forms/'} class="powered">
+      <a href={isLocal ? '/' : 'https://r4335.my/'} class="powered">
         <Brand />
       </a>
       <a
