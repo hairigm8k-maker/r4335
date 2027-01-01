@@ -20,6 +20,8 @@ function formsServer(): Plugin {
     }
     server.middlewares.use(async (req, res, next) => {
       const url = new URL(req.url || '/', 'http://' + req.headers.host)
+      if (url.pathname === '/skydivingMY' || url.pathname === '/skydivingMY/')
+        req.url = '/skydivingMY/index.html' + url.search
       if (url.pathname.startsWith('/forms')) res.setHeader('X-Frame-Options', 'DENY')
       if (/^\/forms(?:\/[a-z0-9-]{3,40})?\/?$/.test(url.pathname))
         req.url = '/forms/index.html' + url.search
@@ -50,5 +52,5 @@ export default defineConfig({
   server: {
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.wrangler/**', '**/.dev.vars*'] },
   },
-  build: { rolldownOptions: { input: ['index.html', 'forms/index.html', 'privacy/index.html', 'hh/admin/index.html'] } },
+  build: { rolldownOptions: { input: ['index.html', 'forms/index.html', 'privacy/index.html', 'hh/admin/index.html', 'skydivingMY/index.html'] } },
 })

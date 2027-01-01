@@ -1,5 +1,15 @@
 # R4335.my
 
+## Skydiving MY
+
+Main di [r4335.my/skydivingMY](https://r4335.my/skydivingMY) atau jalankan `npm run dev` dan buka [versi tempatan](http://127.0.0.1:5173/skydivingMY). Game ini menggunakan Three.js dan memerlukan WebGL 2.
+
+Tekan **Terjun**. Gunakan WASD, kekunci anak panah atau seret di sebelah kiri skrin untuk menuju ke gelang. Seret di kanan untuk melihat sekeliling. Ketik dua kali untuk menetapkan semula kamera. Tekan **C** untuk bertukar antara kamera helmet dengan kamera belakang.
+
+Di bawah 600 m, tekan **Space** atau **Buka payung**. Kanopi mengambil masa 1.8 saat untuk mengembang. Halakan penerjun ke tengah sasaran dan tahan **Shift** atau **Tahan brek** semasa menghampiri tanah. **P** menjeda permainan. Skor dan pilihan grafik disimpan dalam pelayar.
+
+Ikon gear membuka pilihan grafik dan bacaan prestasi. Ikon kamera menjeda terjunan untuk foto tanpa HUD. Pilih 8K, 4K atau HD dan tekan **Simpan foto**. Dimensi foto mengikut orientasi skrin. Mod Native 8K memerlukan ujian beban GPU yang berasingan. Lihat [catatan grafik](docs/skydiving.md) untuk sumber aset dan keputusan ujian.
+
 ## R4335 Forms
 
 Buka [R4335 Forms](https://r4335.my/forms/) dan log masuk dengan akaun Google untuk mencipta atau mengurus borang. Penerima boleh menjawab melalui pautan tanpa log masuk. Halaman utama kekal berasingan.

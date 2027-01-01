@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#091524" />
+    <meta name="description" content="Terjun dari pesawat, lintasi tiga gelang dan mendarat di Pulau Seri. Main Skydiving MY dalam pelayar." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d4ff39'/%3E%3Cpath d='M3 15a13 12 0 0 1 26 0l-6-2-7 2-7-2zM5 17l11 12 11-12-11 6z' fill='%23091722'/%3E%3C/svg%3E" />
+    <title>Skydiving MY · Pulau Seri</title>
+    <link rel="stylesheet" href="/src/skydiving/style.css" />
+  </head>
+  <body data-state="loading">
+    <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="camera" viewBox="0 0 24 24"><path d="M2 9q0-2 2-2h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2z"/><circle cx="12" cy="13" r="4"/></symbol>
+      <symbol id="settings" viewBox="0 0 24 24"><path d="M10 2h4l.6 2.5 2 .9 2.3-1.1 2.3 3.4-1.7 2.1v4.4l1.7 2.1-2.3 3.4-2.3-1.1-2 .9L14 22h-4l-.6-2.5-2-.9-2.3 1.1-2.3-3.4 1.7-2.1V9.8L2.8 7.7l2.3-3.4 2.3 1.1 2-.9z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+      <symbol id="volume" viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+      <symbol id="mute" viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2zM16 10l5 5m0-5-5 5"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.5"/></symbol>
+      <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+      <symbol id="jump" viewBox="0 0 24 24"><path d="M3 5l9 5 9-5M3 12l9 5 9-5" stroke-width="2.8"/></symbol>
+      <symbol id="view" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="3.5"/></symbol>
+      <symbol id="wind" viewBox="0 0 24 24"><path d="M3 8h9a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M5 16h9a3 3 0 1 1-3 3"/></symbol>
+      <symbol id="alt" viewBox="0 0 24 24"><path d="M2 20 10 5l5 9 3-5 5 11zM7 11l3 1 2-2"/></symbol>
+      <symbol id="chute" viewBox="0 0 24 24"><path d="M2 12a10 10 0 0 1 20 0l-5-1-5 1-5-1-5 1 10 10 10-10M7 11q0-6 5-9 5 3 5 9l-5 11z"/></symbol>
+      <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zm0 2H2q0 8 5 7M18 5h4q0 8-5 7m5 4v5m-4 0h8"/></symbol>
+    </svg>
+    <main id="app">
+      <canvas id="world" aria-label="Terjunan 3D"></canvas>
+      <div id="shade"></div>
+      <div id="loading" role="status"><svg><use href="#chute"/></svg><b>SKYDIVING <em>MY</em></b><span id="loadText">Memuatkan Pulau Seri…</span></div>
+      <header id="top">
+        <div class="location"><svg viewBox="0 0 36 24" aria-label="Malaysia" class="flag">
+          <path fill="#fff" d="M0 0h36v24H0z"/><path stroke="#e43542" stroke-width="1.72" d="M0 .86H36M0 4.29H36M0 7.72H36M0 11.15H36M0 14.58H36M0 18.01H36M0 21.44H36"/>
+          <path fill="#142b78" d="M0 0h18v13.72H0z"/><path fill="#ffdf33" d="M10 2a5 5 0 1 0 0 10 4.6 4.6 0 0 1 0-10M12 2l.7 3 2.6-1.6-1.5 2.7 3.1.8-3.1.7 1.5 2.7-2.6-1.6-.7 3-.7-3-2.6 1.6 1.5-2.7-3.1-.7 3.1-.8-1.5-2.7L11.3 5Z"/>
+        </svg>Pulau Seri <span>/</span> Malaysia</div>
+        <nav>
+          <button id="cameraMode" class="icon playing" title="Tukar kamera (C)" aria-label="Tukar kamera"><svg><use href="#view"/></svg></button>
+          <button id="audio" class="icon" title="Bunyi" aria-label="Bunyi"><svg><use href="#volume"/></svg></button>
+          <button id="photo" class="icon" title="Mod foto" aria-label="Mod foto"><svg><use href="#camera"/></svg></button>
+          <button id="gear" class="icon" title="Grafik" aria-label="Grafik"><svg><use href="#settings"/></svg></button>
+          <button id="stop" class="icon playing" title="Jeda (P)" aria-label="Jeda"><svg><use href="#pause"/></svg></button>
+        </nav>
+      </header>
+      <section id="welcome">
+        <div class="eyebrow"><i></i> Terjunan solo</div>
+        <h1>SKYDIVING<em>MY</em></h1>
+        <p>Lintasi tiga gelang, buka payung dan mendarat di tengah sasaran.</p>
+        <div class="stats"><span><svg><use href="#alt"/></svg>1,800 m</span><span><svg><use href="#wind"/></svg>1.8 m/s</span></div>
+        <button id="start" class="primary">Terjun <svg><use href="#jump"/></svg></button>
+        <div id="record" hidden><svg><use href="#cup"/></svg> Rekod <b></b></div>
+      </section>
+      <footer id="instructions">
+        <span class="keys"><kbd>WASD</kbd> Gerak <kbd>Space</kbd> Buka payung <kbd>C</kbd> Kamera</span>
+        <span class="touch">Seret kiri untuk bergerak · Seret kanan untuk lihat</span>
+      </footer>
+      <section id="flight" class="playing">
+        <div id="readout">
+          <small id="phase">Jatuh bebas</small>
+          <div class="altitude"><b id="altitude">1,800</b> m</div>
+          <div class="line"><span id="speed"></span> <span id="rings"></span></div>
+          <div class="wind"><svg><use href="#wind"/></svg> 1.8 m/s ↗</div>
+        </div>
+        <div id="waypoint"><div id="needle"></div><span></span></div>
+        <div id="notice" role="status"></div>
+        <div id="pad"><i></i></div>
+        <button id="deploy"><svg><use href="#chute"/></svg><b>Buka payung</b><span></span></button>
+        <div class="help keys">WASD · Gerak　 Seret · Lihat　 P · Jeda</div>
+      </section>
+      <div id="frame" hidden><div></div></div>
+      <div id="toast" role="status"></div>
+    </main>
+    <dialog id="dialog">
+      <button id="close" class="icon" aria-label="Tutup"><svg><use href="#cross"/></svg></button>
+      <section id="pausePanel" hidden>
+        <small>Pulau Seri</small><h2>Jeda</h2>
+        <p>Ikut penunjuk kuning untuk sampai ke gelang. Buka payung di bawah 600 m. Tahan brek untuk memperlahankan pendaratan.</p>
+        <button class="primary" id="resume">Sambung</button>
+        <button class="secondary" id="restart">Mula semula</button>
+      </section>
+      <section id="result" hidden>
+        <small id="summary"></small><h2 id="outcome"></h2>
+        <div id="results"></div><p id="reason"></p>
+        <button class="primary" id="retry">Terjun lagi</button>
+        <button class="secondary" id="home">Menu utama</button>
+      </section>
+      <section id="graphics" hidden>
+        <h2>Grafik</h2>
+        <label>Kualiti<select id="preset"><option>Auto</option><option>Performance</option><option>Balanced</option><option>High</option><option>Ultra</option></select></label>
+        <label>Pencahayaan<select id="time"><option value="0">Pagi</option><option value="1">Tengah hari</option><option value="2">Petang</option></select></label>
+        <label>Had paparan<select id="display"><option value="0">Skrin</option><option value="1280">1280 px</option><option value="1920">1920 px</option><option value="2560">2560 px</option><option value="3840">3840 px</option></select></label>
+        <label>Skala render<select id="scale"><option value="0">Ikut kualiti</option><option value=".65">65%</option><option value=".8">80%</option><option value="1">100%</option></select></label>
+        <label>Had tekstur<select id="texture"><option value="0">Ikut kualiti</option></select></label>
+        <label>Bayang matahari<select id="shadow"><option value="0">Ikut kualiti</option></select></label>
+        <div id="checks"><label><input id="bloom" type="checkbox"> Bloom</label><label><input id="fov" type="checkbox"> FOV dinamik</label>
+        <label><input id="motion" type="checkbox"> Motion blur</label><label><input id="shake" type="checkbox"> Getaran</label></div>
+        <details open><summary>Diagnostik</summary><output id="diagnostics"></output></details>
+        <button id="native" class="secondary">Uji Native 8K</button><p id="nativeInfo"></p>
+        <button id="auto" class="secondary">Kembali ke Auto</button>
+        <button class="primary" id="ok">Selesai</button>
+      </section>
+      <section id="recovery" hidden>
+        <h2>Grafik terhenti</h2><p>Menunggu sambungan GPU dipulihkan. Terjunan dijeda.</p>
+        <button class="secondary" id="reload">Muat semula</button>
+      </section>
+    </dialog>
+    <section id="studio" hidden>
+      <button id="leave" class="icon" aria-label="Tutup foto"><svg><use href="#cross"/></svg></button>
+      <label>Foto PNG<select id="resolution"><option value="7680">8K</option><option value="3840">4K</option><option value="1920">HD</option></select></label>
+      <span id="dimensions"></span>
+      <button id="capture" class="primary">Simpan foto</button>
+      <button id="cancel" class="secondary" hidden>Batal</button>
+    </section>
+    <script type="module" src="/src/skydiving/main.ts"></script>
+  </body>
+</html>
