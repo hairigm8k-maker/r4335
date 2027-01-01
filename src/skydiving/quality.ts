@@ -2,14 +2,14 @@ import { clamp } from './flight'
 
 export const names = ['Performance', 'Balanced', 'High', 'Ultra']
 export const levels = [
-  { fps: 30, low: .65, scale: .85, texture: 1024, shadow: 1024, samples: 0 },
-  { fps: 30, low: .75, scale: .95, texture: 2048, shadow: 2048, samples: 0 },
-  { fps: 60, low: .80, scale: 1, texture: 4096, shadow: 4096, samples: 12 },
-  { fps: 60, low: .90, scale: 1, texture: 8192, shadow: 4096, samples: 22 },
+  { fps: 30, low: .65, scale: .85, texture: 1024, shadow: 1024, samples: 0, particles: 80 },
+  { fps: 30, low: .75, scale: .95, texture: 2048, shadow: 2048, samples: 8, particles: 160 },
+  { fps: 60, low: .80, scale: 1, texture: 4096, shadow: 4096, samples: 15, particles: 320 },
+  { fps: 60, low: .90, scale: 1, texture: 8192, shadow: 4096, samples: 24, particles: 512 },
 ]
 export const defaults = {
   preset: 'Auto', display: 0, scale: 0, texture: 0, shadow: 0, photo: 7680,
-  bloom: true, motion: false, fov: true, shake: false, time: 0, sound: true,
+  bloom: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, fov: true, shake: false, time: 0, sound: true,
 }
 export type Settings = typeof defaults
 export const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent) || matchMedia('(pointer:coarse)').matches

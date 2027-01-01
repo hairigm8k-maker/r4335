@@ -2,6 +2,8 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { ease, wind, type Flight } from './flight'
+import { canopyCell, wingPoint } from './canopy'
+import { textured } from './materials'
 
 const V = T.Vector3
 const sides = [-1, 1]
@@ -10,35 +12,11 @@ function surface(color: number, roughness = .7, metalness = 0) {
   return new T.MeshStandardMaterial({ color, roughness, metalness })
 }
 
-// Linear weave and rubber-tread relief. Mips filter the fine pattern at a distance.
-function weave(pitch: number) {
-  const pixels = new Uint8Array(128 * 128)
-  for (let i = 0; i < pixels.length; i++) {
-    const x = i % 128, y = i >> 7
-    pixels[i] = 128 + 65 * Math.sin((x + y) * Math.PI / pitch) * Math.sin((x - y) * Math.PI / pitch)
-      + (x % 32 === 1 || y % 32 === 1 ? 48 : 0)
-  }
-  const tex = new T.DataTexture(pixels, 128, 128, T.RedFormat)
-  tex.wrapS = tex.wrapT = T.RepeatWrapping
-  tex.repeat.set(4, 4)
-  tex.generateMipmaps = true
-  tex.magFilter = T.LinearFilter
-  tex.minFilter = T.LinearMipMapLinearFilter
-  tex.needsUpdate = true
-  return tex
-}
-
-const fabric = weave(3)
-function cloth(color: number) {
-  const mat = surface(color, .78)
-  mat.bumpMap = fabric
-  mat.bumpScale = .00045
-  return mat
-}
+function cloth(color: number) { return textured(color,'webbing') }
 const orange = cloth(0xff5416), ink = cloth(0x101d2b), graphite = cloth(0x334354)
 const trim = cloth(0xe5ecdc), belt = cloth(0x101416)
 const rubber = surface(0x0d1217, .85), metal = surface(0x9ca6b0, .3, .85)
-const shell = surface(0xf4eee0, .22, .25), glass = surface(0x205a82, .085, .84)
+const shell = textured(0xf4eee0,'paint'), glass = surface(0x205a82, .085, .84)
 const light = new T.MeshBasicMaterial({ color: 0xafff82 })
 const strap = cloth(0x3e4c55)
 
@@ -234,38 +212,26 @@ function torso(body: T.Group) {
   return head
 }
 
-function wingY(u: number) { return 4.76 - 1.32*u*u + .12*Math.sin(Math.PI * (u+1)*5)**2 }
-
 function parachute(root: T.Group) {
   const wing = place(root, new T.Group(),0,0,0)
-  const fabricPanel = cloth(0xff4a10)
-  fabricPanel.side = T.DoubleSide
-  fabricPanel.emissive.set(0x691304)
-  const white = cloth(0xfff4db)
-  white.side = T.DoubleSide
-  const navy = cloth(0x132b44)
-  navy.side = T.DoubleSide
-  for (let cell = 0; cell < 10; cell++) {
-    const geo = new T.PlaneGeometry(1,1,8,14)
-    const pos = geo.attributes.position
-    for (let i = 0; i < pos.count; i++) {
-      const u = (cell + pos.getX(i) + .5) / 5 - 1, t = pos.getY(i) + .5
-      pos.setXYZ(i, 3.65*u, wingY(u) - .48 * (t-.47)**2 - .24*t, (t-.5)*2.8)
+  const panels = [0xff4a10,0xfff4db,0x132b44].map(color => {
+    const panel = textured(color,'ripstop')
+    panel.side = T.DoubleSide
+    panel.vertexColors = true
+    // Thin nylon transmits part of the sun through its shaded face.
+    panel.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        #if NUM_DIR_LIGHTS > 0
+          float back = max(0.,-dot(normal,directionalLights[0].direction));
+          outgoingLight += diffuseColor.rgb * directionalLights[0].color * (.11*back);
+        #endif
+        #include <opaque_fragment>`)
     }
-    geo.computeVertexNormals()
-    const mat = [1,8].includes(cell) ? white : [0,9,4,5].includes(cell) ? navy : fabricPanel
-    part(wing,geo,mat,0,0,0)
-    const rim = geo.clone()
-    rim.scale(1,1,-1)
-    rim.translate(0,-.22,0)
-    rim.computeVertexNormals()
-    part(wing,rim,mat,0,0,0)
-    box(wing,navy,(cell-4.5)*.73,wingY((cell-4.5)/5)-.31,-1.37,.723,.21,.04)
-  }
-  for (let j=-5;j<=5;j++) {
-    const wall = new T.PlaneGeometry(2.8,.35)
-    wall.rotateY(Math.PI/2)
-    part(wing,wall,white,j*.73,wingY(j/5)-.34,0)
+    return panel
+  })
+  for (let cell=0; cell<10; cell++) {
+    const band = [1,8].includes(cell) ? 1 : [0,9,4,5].includes(cell) ? 2 : 0
+    part(wing,canopyCell(cell),panels[band],0,0,0)
   }
   batch(wing)
   const cords = new T.BufferGeometry()
@@ -286,7 +252,7 @@ function parachute(root: T.Group) {
     const v = new V()
     let i = 0
     for (const s of sides) for (let j = 0; j <= 5; j++) for (const d of sides) {
-      v.set(s*j*.73,wingY(j/5)-.42,d*1.12).applyMatrix4(wing.matrix)
+      wingPoint(v,s*j/5,.5+d*.4,false).applyMatrix4(wing.matrix)
       pos.setXYZ(i++,.22*s,1.04,0)
       pos.setXYZ(i++,v.x,v.y,v.z)
     }
@@ -325,9 +291,7 @@ export function skydiver(scene: T.Scene) {
 
 export function aircraft(scene: T.Scene) {
   const cabin = place(scene,new T.Group(),-90,1800,282)
-  const wall = surface(0x455664,.45,.56), floor = surface(0x313e46,.56,.48)
-  floor.bumpMap = weave(7)
-  floor.bumpScale = .007
+  const wall = textured(0x455664,'paint'), floor = textured(0x313e46,'tread')
   box(cabin,floor,0,-.077,3.6,3.44,.15,8.1)
   box(cabin,wall,0,2.65,3.6,3.5,.18,8.15)
   for (const s of sides) {

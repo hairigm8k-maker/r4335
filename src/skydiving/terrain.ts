@@ -10,18 +10,35 @@ const peaks = [
   [910,857,405,108],[1029,718,643,124],[720,1017,469,121],[444,893,171,59],
 ]
 
+// Sample the same continuous ridge field at both mesh resolutions.
+function lattice(x: number, z: number) {
+  let h = Math.imul(x,374761393) + Math.imul(z,668265263)
+  h = Math.imul(h ^ h >>> 13,1274126177)
+  return ((h ^ h >>> 16) >>> 0) / 2147483648 - 1
+}
+function ridge(x: number, z: number) {
+  const a = Math.floor(x), b = Math.floor(z), u = ease(x-a), v = ease(z-b)
+  const s = lattice(a,b)*(1-u) + lattice(a+1,b)*u
+  const t = lattice(a,b+1)*(1-u) + lattice(a+1,b+1)*u
+  return (1 - Math.abs(s*(1-v)+t*v))**2
+}
 function elevation(x: number,z: number) {
+  const edge = Math.max(Math.abs(x),Math.abs(z))
+  if (edge<=840 || edge>=3800) return 0
   const u = x/width*1254+627, v = z/width*1254+627
   let value = 0
   for (const [a,b,h,r] of peaks)
     value += h*Math.exp(-((u-a)**2+(v-b)**2)/(r*r*.76))
-  const rough = Math.sin(x*.014+Math.sin(z*.019))*Math.sin(z*.013) + .4*Math.cos(z*.044+x*.03)
-  return value*ease((Math.max(Math.abs(x),Math.abs(z))-840)/780)*(1+.18*rough)
+  const relief = .66 + .34*ridge(x/480,z/480) + .16*ridge((x-z)/330,(x+z)/330)
+    + .07*ridge(x/112,z/112) + .029*ridge((x+z)/86,(z-x)/86)
+  return value*ease((edge-840)/780)*(1-ease((edge-3100)/700))*relief
 }
 
 const landDecl = `
 varying vec3 groundPoint;
-uniform vec3 lightDir,bank;
+varying float slope;
+uniform vec3 lightDir;
+uniform vec4 banks[3];
 uniform vec2 breeze;
 uniform float clock;
 float hash(vec2 p) {
@@ -41,10 +58,26 @@ vec3 src=diffuseColor.rgb;
 float sea=smoothstep(.0,.04,src.b-src.g*.79)*smoothstep(.0,.06,src.b-src.r);
 float edge=max(abs(coord.x),abs(coord.y));
 sea=max(sea,smoothstep(3850.,4010.,edge));
-vec2 shadowPos=coord+(bank.y-groundPoint.y)*lightDir.xz/lightDir.y;
-float nearShadow=1.-smoothstep(105.,390.,length(shadowPos-bank.xz));
+vec2 shadowPos=coord+(banks[0].y-groundPoint.y)*lightDir.xz/lightDir.y;
+float nearShadow=0.;
+for(int i=0;i<3;i++){
+  vec4 bank=banks[i];
+  if(bank.w>0.){
+    vec2 rel=(coord-bank.xz+(bank.y-groundPoint.y)*lightDir.xz/lightDir.y)/bank.w;
+    float edgeNoise=terrainNoise(rel*3.);
+    nearShadow=max(nearShadow,1.-smoothstep(.23,.92,length(rel)+.27*(edgeNoise-.5)));
+  }
+}
 float cloudShadow=smoothstep(.47,.85,terrainNoise((shadowPos-breeze*clock)*.00065));
 vec3 earth=src*vec3(.79,.9,1.);
+if(groundPoint.y>2.){
+  // Project rock strata into the face of the slope to break up stretched map texels.
+  vec2 cliff=vec2(coord.x+.71*coord.y,groundPoint.y+.18*coord.x);
+  float patches=terrainNoise(cliff*.031)+.48*terrainNoise(cliff*.14);
+  float stone=smoothstep(.21,.71,slope+.16*(patches-.7));
+  vec3 rock=mix(vec3(.038,.053,.048),vec3(.23,.214,.172),patches*.61);
+  earth=mix(earth*(.77+.34*patches),rock,stone*.84);
+}
 if(dist<500.){
   float f=terrainNoise(coord*.78)*.43+terrainNoise(coord*5.)*.26+terrainNoise(coord*.026)*.31;
   vec3 meadow=mix(vec3(.035,.058,.013),vec3(.29,.359,.074),f);
@@ -61,15 +94,15 @@ if (sea>.001) {
   float sparkle=pow(max(0.,dot(reflect(-eye,n),lightDir)),170.);
   vec3 water=mix(src*.92,vec3(.008,.075,.145),smoothstep(3420.,3980.,edge));
   water+=vec3(.22,.38,.52)*pow(1.-max(eye.y,0.),4.)+vec3(2.1,1.82,1.28)*sparkle;
-  outgoingLight=mix(outgoingLight,water,sea);
+  outgoingLight=mix(outgoingLight,water*(1.-.31*nearShadow-.18*cloudShadow),sea);
 }`
 
 function island(scene: T.Scene, image: T.Texture) {
   const mat = new T.MeshStandardMaterial({map:image,roughness:.98})
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms,uniforms)
-    shader.vertexShader = 'varying vec3 groundPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\ngroundPoint=position;')
+    shader.vertexShader = 'varying vec3 groundPoint;varying float slope;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\ngroundPoint=position;slope=1.-normal.y;')
     shader.fragmentShader = landDecl+shader.fragmentShader
       .replace('#include <map_fragment>', '#include <map_fragment>\n'+terrainColor)
       .replace('#include <opaque_fragment>', seaLight+'\n#include <opaque_fragment>')
@@ -81,12 +114,13 @@ function island(scene: T.Scene, image: T.Texture) {
     const p = geo.attributes.position
     for(let i=0; i<p.count; i++){
       const x=p.getX(i), z=p.getZ(i)
-      p.setXYZ(i, Math.abs(x)>3999 ? x*5:x, elevation(x,z), Math.abs(z)>3999 ? z*5:z)
+      const extend = Math.max(Math.abs(x),Math.abs(z))>3999 ? 23000/Math.hypot(x,z) : 1
+      p.setXYZ(i, x*extend, elevation(x,z), z*extend)
     }
     geo.computeVertexNormals()
     return geo
   }
-  const low=mesh(84), high=mesh(196)
+  const low=mesh(112), high=mesh(224)
   const terrain = new T.Mesh(low,mat)
   terrain.receiveShadow = true
   scene.add(terrain)
@@ -211,12 +245,7 @@ function field(scene: T.Scene, treeMap:T.Texture) {
   sock.rotation.y=.314
   sock.rotation.z=-1.68
   marker.add(pole,sock)
-  const dustGeometry = new T.BufferGeometry(), points = new Float32Array(110*3)
-  dustGeometry.setAttribute('position',new T.BufferAttribute(points,3))
-  const dust = new T.Points(dustGeometry,new T.PointsMaterial({color:0xead8a1,size:.116,transparent:true,depthWrite:false}))
-  dust.frustumCulled=false
-  scene.add(dust)
-  return (f: Flight,t: number,landed: number, level: number) => {
+  return (f: Flight,t: number,level: number) => {
     if(f.y<570) trees.visible=true
     if(f.y>660) trees.visible=false
     if(f.y<300) near.visible=true
@@ -225,17 +254,6 @@ function field(scene: T.Scene, treeMap:T.Texture) {
     near.scale.y=.0001+ease((302-f.y)/252)
     trees.scale.y=.0001+ease((595-f.y)/344)
     sock.rotation.z=-1.68+Math.sin(t*5)*.062
-    dust.visible = f.done && f.distance>15 && landed<1.25
-    if(dust.visible){
-      dust.material.opacity=.52*(1-landed/1.25)
-      for(let i=0;i<points.length;i+=3) {
-        const r=landed*(.45+(i%17)*.165)
-        points[i]=f.x+Math.cos(i)*r+landed*.9
-        points[i+1]=.12+Math.sin(landed*2.5)*.074*(i%13)
-        points[i+2]=f.z+Math.sin(i)*r
-      }
-      dustGeometry.attributes.position.needsUpdate=true
-    }
   }
 }
 
@@ -249,9 +267,9 @@ export function landscape(scene:T.Scene, map:T.Texture,tree:T.Texture) {
     scene.add(ring)
     return ring
   })
-  return (f: Flight,t: number,touchdown: number,level:number) => {
+  return (f: Flight,t: number,level:number) => {
     surface(f,level)
-    plants(f,t,touchdown,level)
+    plants(f,t,level)
     rings.forEach((ring,i)=>{
       ring.visible = f.phase!=='door' && !f.done && i>=f.gate
       ring.material.opacity = i===f.gate ? .88 : .3

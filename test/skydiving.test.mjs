@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { NoColorSpace, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
+import { canopyCell, wingPoint } from '../src/skydiving/canopy.ts'
 import { Flight, gates, tick, wind } from '../src/skydiving/flight.ts'
+import { surfaceMaps } from '../src/skydiving/materials.ts'
+import { CameraMotion } from '../src/skydiving/motion.ts'
 
 const idle = { x: 0, z: 0, brake: false }
 
@@ -79,4 +83,80 @@ test('identical fixed-step controls give the same approach at 30 and 60 FPS', ()
     return f
   }
   assert.deepEqual(fly(30), fly(60))
+})
+
+test('inflated canopy skins meet at the trailing edge and share every suspension point', () => {
+  const p = new Vector3(), a = new Vector3(), b = new Vector3()
+  for (let cell=0; cell<10; cell++) {
+    const geometry = canopyCell(cell)
+    const { position, normal, uv, color } = geometry.attributes
+    assert.equal(position.count, uv.count)
+    assert.equal(position.count, color.count)
+    assert.ok(normal.array.every(Number.isFinite))
+    for (const u of [cell/5-1, (cell+1)/5-1]) {
+      assert.ok(wingPoint(a,u,1,true).equals(wingPoint(b,u,1,false)))
+      assert.ok(wingPoint(a,u,0,true).y > wingPoint(b,u,0,false).y)
+      for (const t of [.1,.9]) {
+        wingPoint(a,u,t,false)
+        let d = Infinity
+        for (let i=0;i<position.count;i++) d=Math.min(d,a.distanceTo(p.fromBufferAttribute(position,i)))
+        assert.ok(d<1e-6)
+      }
+    }
+    geometry.dispose()
+  }
+})
+
+test('PBR tiles separate sRGB colour and linear normal and ORM channels', () => {
+  for (const name of ['tread','ripstop','paint','webbing']) {
+    const { map, normalMap, aoMap, roughnessMap, metalnessMap } = surfaceMaps(name)
+    assert.equal(map.colorSpace,SRGBColorSpace)
+    assert.equal(aoMap,roughnessMap)
+    assert.equal(aoMap,metalnessMap)
+    assert.equal(aoMap.colorSpace,NoColorSpace)
+    assert.equal(normalMap.colorSpace,NoColorSpace)
+    for (const tile of [map,normalMap,aoMap]) {
+      assert.equal(tile.wrapS,RepeatWrapping)
+      assert.equal(tile.wrapT,RepeatWrapping)
+      assert.ok(tile.generateMipmaps)
+    }
+    const data=normalMap.image.data, orm=aoMap.image.data
+    let metal=0, min=255, max=0
+    for (let i=0;i<data.length;i+=4) {
+      const length=Math.hypot(data[i]-127.5,data[i+1]-127.5,data[i+2]-127.5)/127.5
+      assert.ok(Math.abs(length-1)<.008)
+      min=Math.min(min,orm[i+1])
+      max=Math.max(max,orm[i+1])
+      metal=Math.max(metal,orm[i+2])
+    }
+    assert.ok(max>min)
+    assert.equal(metal>0,name==='tread' || name==='paint')
+  }
+})
+
+test('motion blur reprojects using depth and resets across stills and camera cuts', () => {
+  const camera = new PerspectiveCamera(64,16/9,.055,32000)
+  const motion = new CameraMotion()
+  camera.position.set(-60,1400,175)
+  camera.updateMatrixWorld()
+  const world = new Vector3(12,1298,-40)
+  const previous = world.clone().project(camera)
+  assert.equal(motion.sample(camera,1/60,false,true),0)
+  camera.position.y-=1
+  camera.rotation.y+=.02
+  camera.fov=66
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+  assert.ok(motion.sample(camera,1/60,false,true)>0)
+  const reprojection=world.project(camera).applyMatrix4(motion.transform)
+  assert.ok(previous.distanceTo(reprojection)<1e-8)
+  assert.equal(motion.sample(camera,.016,true,true),0)
+  assert.equal(motion.sample(camera,0,true,false),0)
+  assert.equal(motion.sample(camera,.016,true,true),0)
+  assert.equal(motion.sample(camera,.4,true,true),0)
+  camera.position.z+=50
+  camera.updateMatrixWorld()
+  assert.equal(motion.sample(camera,.016,true,true),0)
+  motion.reset()
+  assert.equal(motion.sample(camera,.016,true,true),0)
 })
